@@ -75,13 +75,13 @@ final class Actions
         check_ajax_referer('badgerbackup_run_async');
 
         if (! current_user_can(self::CAPABILITY)) {
-            wp_die('Unauthorized', 403);
+            wp_send_json_error(['message' => 'Unauthorized'], 403);
         }
 
         $scheduleId = sanitize_text_field($_POST['schedule_id'] ?? '');
 
         if ($scheduleId === '') {
-            wp_die('Missing schedule ID', 400);
+            wp_send_json_error(['message' => 'Missing schedule ID'], 400);
         }
 
         if (function_exists('ignore_user_abort')) {
@@ -91,13 +91,33 @@ final class Actions
         set_time_limit(0);
 
         // Flush response so the spawning request returns immediately
-        ob_start();
-        echo wp_json_encode(['success' => true]);
-        header('Content-Type: application/json');
-        header('Content-Length: ' . ob_get_length());
-        header('Connection: close');
-        ob_end_flush();
-        flush();
+        if (function_exists('nocache_headers')) {
+            nocache_headers();
+        }
+
+        if (! headers_sent()) {
+            header('Content-Type: application/json; charset=' . get_option('blog_charset'));
+            header('Connection: close');
+        }
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        $payload = wp_json_encode(['success' => true, 'started' => true]);
+        if ($payload === false) {
+            $payload = '{"success":true,"started":true}';
+        }
+
+        if (! headers_sent()) {
+            header('Content-Length: ' . strlen($payload));
+        }
+
+        echo $payload;
+
+        if (function_exists('flush')) {
+            flush();
+        }
 
         if (function_exists('fastcgi_finish_request')) {
             fastcgi_finish_request();

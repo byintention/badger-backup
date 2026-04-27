@@ -119,9 +119,15 @@
                 action: 'badgerbackup_run_async',
                 _ajax_nonce: BadgerBackup.runNonce,
                 schedule_id: scheduleId
-            }).done(function (resp) {
+            }).done(function (resp, _textStatus, xhr) {
                 // The async handler flushes early; heartbeat will drive actual progress UI.
-                if (!resp || resp.success !== true) {
+                // Treat any HTTP 200 as started, even if parsing/json got weird.
+                var ok = false;
+
+                if (resp && resp.success === true) ok = true;
+                if (!ok && xhr && xhr.status === 200) ok = true;
+
+                if (!ok) {
                     showNotice('error', 'Could not start backup.');
                     $btn.prop('disabled', false);
                     $status.html('');
@@ -130,6 +136,9 @@
                 var msg = 'Could not start backup.';
                 if (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message) {
                     msg = xhr.responseJSON.data.message;
+                }
+                if (msg === 'Could not start backup.' && xhr && xhr.responseText) {
+                    msg = (xhr.responseText + '').slice(0, 300);
                 }
                 showNotice('error', msg);
                 $btn.prop('disabled', false);
