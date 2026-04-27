@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BadgerBackup
  * Description: Scheduled and manual backups of your WordPress files and database.
- * Version: 0.3.0
+ * Version: 0.3.1
  * Requires PHP: 8.3
  * Requires at least: 6.4
  * Author: Nick Hayward
@@ -16,7 +16,7 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-define('BADGERBACKUP_VERSION', '0.3.0');
+define('BADGERBACKUP_VERSION', '0.3.1');
 define('BADGERBACKUP_FILE', __FILE__);
 define('BADGERBACKUP_DIR', __DIR__);
 define('BADGERBACKUP_BASENAME', plugin_basename(__FILE__));
@@ -91,7 +91,39 @@ add_filter('site_transient_update_plugins', static function ($transient) {
         return $transient;
     }
 
-    $downloadUrl = is_string($release->zipball_url ?? null) ? $release->zipball_url : '';
+    // Prefer an attached release asset (a proper WP-ready zip with correct folder name),
+    // fallback to Gitea's source archive zipball.
+    $downloadUrl = '';
+
+    $expectedNames = [
+        'BadgerBackup-' . $remote . '.zip',
+        'badgerbackup-' . $remote . '.zip',
+        'badgerbackup-v' . $remote . '.zip',
+        'BadgerBackup-v' . $remote . '.zip',
+    ];
+
+    if (isset($release->assets) && is_array($release->assets)) {
+        foreach ($expectedNames as $expected) {
+            foreach ($release->assets as $asset) {
+                if (! is_object($asset) || empty($asset->name)) {
+                    continue;
+                }
+
+                if ((string) $asset->name !== $expected) {
+                    continue;
+                }
+
+                if (isset($asset->browser_download_url) && is_string($asset->browser_download_url) && $asset->browser_download_url !== '') {
+                    $downloadUrl = $asset->browser_download_url;
+                    break 2;
+                }
+            }
+        }
+    }
+
+    if ($downloadUrl === '') {
+        $downloadUrl = is_string($release->zipball_url ?? null) ? $release->zipball_url : '';
+    }
 
     if ($downloadUrl === '') {
         return $transient;
