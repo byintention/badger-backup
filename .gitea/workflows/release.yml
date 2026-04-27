@@ -1,0 +1,57 @@
+name: Create Release Archive
+
+on:
+  push:
+    tags:
+      - 'v*'  # Triggers on tags like v0.3.0, v1.0.0, etc.
+
+jobs:
+  build:
+    runs-on: ubuntu
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Get tag name
+        id: tag
+        run: |
+          echo "TAG_NAME=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+          echo "Debug: Tag name is ${GITHUB_REF#refs/tags/}"
+      
+      - name: Create plugin zip
+        run: |
+          echo "Debug: Starting zip creation process"
+          echo "Debug: Current directory: $(pwd)"
+          echo "Debug: Directory contents:"
+          ls -la
+          
+          # Create a clean directory for the plugin
+          mkdir -p badgerbackup
+          
+          # Copy plugin files (excluding development files)
+          rsync -av --exclude='.git*' \
+                    --exclude='node_modules' \
+                    --exclude='.gitea' \
+                    --exclude='.cursor' \
+                    --exclude='.vscode' \
+                    --exclude='.idea' \
+                    --exclude='*.zip' \
+                    --exclude='.DS_Store' \
+                    ./ badgerbackup/
+          
+          echo "Debug: Files copied to badgerbackup directory:"
+          ls -la badgerbackup/
+          
+          # Create the zip file
+          zip -r badgerbackup-${{ steps.tag.outputs.TAG_NAME }}.zip badgerbackup
+          
+          echo "Debug: Zip file created:"
+          ls -lh badgerbackup-*.zip
+      
+      - name: Create Release
+        uses: actions/gitea-release-action@v1
+        with:
+          files: badgerbackup-${{ steps.tag.outputs.TAG_NAME }}.zip
+          token: ${{ secrets.GITHUB_TOKEN }}
+
