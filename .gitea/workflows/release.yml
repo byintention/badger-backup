@@ -17,6 +17,7 @@ jobs:
         id: tag
         run: |
           echo "TAG_NAME=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+          echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
           echo "Debug: Tag name is ${GITHUB_REF#refs/tags/}"
       
       - name: Create plugin zip
@@ -44,14 +45,15 @@ jobs:
           ls -la badgerbackup/
           
           # Create the zip file
-          zip -r badgerbackup-${{ steps.tag.outputs.TAG_NAME }}.zip badgerbackup
+          ZIP_NAME="BadgerBackup-${{ steps.tag.outputs.VERSION }}.zip"
+          zip -r "$ZIP_NAME" badgerbackup
           
           echo "Debug: Zip file created:"
-          ls -lh badgerbackup-*.zip
+          ls -lh *.zip
       
       - name: Create Release
         uses: actions/gitea-release-action@v1
         with:
-          files: badgerbackup-${{ steps.tag.outputs.TAG_NAME }}.zip
+          files: BadgerBackup-${{ steps.tag.outputs.VERSION }}.zip
           token: ${{ secrets.GITHUB_TOKEN }}
 
