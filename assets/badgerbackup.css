@@ -1,0 +1,64 @@
+/* Tabs (structure copied from reference markup) */
+.badgerbackup-tabs .tabList {
+    display: flex;
+    gap: 6px;
+    margin: 16px 0 -1px 0;
+    padding: 0;
+}
+
+.badgerbackup-tabs .tabList li {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.badgerbackup-tabs .tabList button[role="tab"] {
+    appearance: none;
+    background: #f1f1f1;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px 4px 0 0;
+    color: #2271b1;
+    cursor: pointer;
+    padding: 8px 15px;
+    &:hover {
+        background: #f8f9fa;
+    }
+}
+
+.badgerbackup-tabs .tabList li.active button[role="tab"] {
+    background: #fff;
+    border-bottom:1px solid white;
+    color: black;
+}
+
+.badgerbackup-tabs .tabsPanel {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    padding: 16px 20px;
+}
+
+.badgerbackup-tabs .tabContent {
+    display: none;
+}
+
+.badgerbackup-tabs .tabContent.active {
+    display: block;
+}
+
+.badgerbackup-status {
+    min-height: 1px;
+}
+
+.badgerbackup-toolbar {
+    margin: 1em 0;
+}
+
+.badgerbackup-toolbar .badgerbackup-delete-schedule {
+    float: right;
+    margin-top: 6px; 
+    text-decoration: none;
+}
+
+a.submitdelete {
+    color: #c00;
+}

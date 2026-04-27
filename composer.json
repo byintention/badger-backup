@@ -1,0 +1,19 @@
+{
+    "name": "badgerbackup/badgerbackup",
+    "description": "BadgerBackup — scheduled and manual WordPress file + database backups.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.3",
+        "druidfi/mysqldump-php": "^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "BackupBadger\\": "src/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}

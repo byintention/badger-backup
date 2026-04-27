@@ -1,0 +1,23 @@
+.cursor/
+
+# OS junk
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editor/IDE
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# Logs / temp files
+*.log
+*.tmp
+*.swp
+*.swo
+*~
+
+# Node (if added later)
+node_modules/
