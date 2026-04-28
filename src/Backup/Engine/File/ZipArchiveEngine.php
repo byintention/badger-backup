@@ -8,6 +8,7 @@ use BackupBadger\Backup\Engine\EngineException;
 use BackupBadger\Backup\Engine\EngineInterface;
 use BackupBadger\Backup\Excludes;
 use BackupBadger\Backup\Status;
+use BackupBadger\Log\Logger;
 use BackupBadger\Storage\Path;
 
 final class ZipArchiveEngine implements EngineInterface
@@ -27,6 +28,11 @@ final class ZipArchiveEngine implements EngineInterface
     {
         $this->warnings = [];
         $this->errors = [];
+
+        Logger::info('files.zip.start', [
+            'output' => basename($outputPath),
+            'root' => Path::root(),
+        ]);
 
         // Try to prevent timeouts on shared hosts. If the host disallows this, it will no-op.
         if (function_exists('set_time_limit')) {
@@ -93,6 +99,7 @@ final class ZipArchiveEngine implements EngineInterface
 
                 // Periodically close and reopen to flush memory on large sites
                 if ($fileCount % 500 === 0) {
+                    Logger::info('files.zip.flush', ['files' => $fileCount]);
                     $zip->close();
                     $zip = new \ZipArchive();
                     if ($zip->open($outputPath) !== true) {
@@ -110,6 +117,12 @@ final class ZipArchiveEngine implements EngineInterface
             $this->cleanup($outputPath);
 
             error_log('BadgerBackup ZipArchiveEngine error: ' . $e->getMessage());
+            Logger::error('files.zip.error', [
+                'output' => basename($outputPath),
+                'files' => $fileCount,
+                'error' => $e->getMessage(),
+                'class' => $e::class,
+            ]);
 
             throw new EngineException('File backup failed', previous: $e);
         }
@@ -123,8 +136,18 @@ final class ZipArchiveEngine implements EngineInterface
         if (! $this->verify($outputPath)) {
             $this->errors[] = 'Zip archive is invalid or empty';
             $this->cleanup($outputPath);
+            Logger::error('files.zip.verify_failed', [
+                'output' => basename($outputPath),
+                'files' => $fileCount,
+            ]);
             throw new EngineException('Zip archive is invalid or empty');
         }
+
+        Logger::info('files.zip.done', [
+            'output' => basename($outputPath),
+            'files' => $fileCount,
+            'bytes' => filesize($outputPath) ?: 0,
+        ]);
 
         return $outputPath;
     }

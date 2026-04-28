@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace BackupBadger\Admin;
 
 use BackupBadger\Backup\BackupType;
+use BackupBadger\Log\Logger;
 use BackupBadger\Schedule\Frequency;
 use BackupBadger\Schedule\Schedule;
 use BackupBadger\Schedule\ScheduleRegistry;
@@ -83,6 +84,11 @@ final class Actions
         if ($scheduleId === '') {
             wp_send_json_error(['message' => 'Missing schedule ID'], 400);
         }
+
+        Logger::info('run_async.received', [
+            'schedule_id' => $scheduleId,
+            'user_id' => (int) get_current_user_id(),
+        ]);
 
         if (function_exists('ignore_user_abort')) {
             ignore_user_abort(true);

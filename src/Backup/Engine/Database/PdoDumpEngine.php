@@ -6,6 +6,7 @@ namespace BackupBadger\Backup\Engine\Database;
 
 use BackupBadger\Backup\Engine\EngineException;
 use BackupBadger\Backup\Engine\EngineInterface;
+use BackupBadger\Log\Logger;
 use Druidfi\Mysqldump\Mysqldump;
 
 final class PdoDumpEngine implements EngineInterface
@@ -23,6 +24,10 @@ final class PdoDumpEngine implements EngineInterface
 
         try {
             $dsn = $this->buildDsn();
+            Logger::info('db.dump.start', [
+                'output' => basename($outputPath),
+                'dsn' => preg_replace('/;charset=.*/', '', $dsn) ?: $dsn,
+            ]);
             $dump = new Mysqldump($dsn, DB_USER, DB_PASSWORD, [
                 'add-drop-table'     => true,
                 'single-transaction' => true,
@@ -40,6 +45,11 @@ final class PdoDumpEngine implements EngineInterface
             $this->cleanup($outputPath);
 
             error_log('BadgerBackup PdoDumpEngine error: ' . $e->getMessage());
+            Logger::error('db.dump.error', [
+                'output' => basename($outputPath),
+                'error' => $e->getMessage(),
+                'class' => $e::class,
+            ]);
 
             throw new EngineException('PDO database dump failed', previous: $e);
         }
@@ -47,8 +57,14 @@ final class PdoDumpEngine implements EngineInterface
         if (! $this->verify($outputPath)) {
             $this->errors[] = 'PDO database dump file is empty or missing';
             $this->cleanup($outputPath);
+            Logger::error('db.dump.verify_failed', ['output' => basename($outputPath)]);
             throw new EngineException('PDO database dump file is empty or missing');
         }
+
+        Logger::info('db.dump.done', [
+            'output' => basename($outputPath),
+            'bytes' => filesize($outputPath) ?: 0,
+        ]);
 
         return $outputPath;
     }
