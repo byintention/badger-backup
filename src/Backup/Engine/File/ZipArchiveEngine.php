@@ -28,6 +28,11 @@ final class ZipArchiveEngine implements EngineInterface
         $this->warnings = [];
         $this->errors = [];
 
+        // Try to prevent timeouts on shared hosts. If the host disallows this, it will no-op.
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(0);
+        }
+
         $zip = new \ZipArchive();
         $result = $zip->open($outputPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
 
@@ -76,6 +81,15 @@ final class ZipArchiveEngine implements EngineInterface
                 }
 
                 $fileCount++;
+
+                // Keep the process alive during long archives.
+                if ($fileCount % 50 === 0) {
+                    if (function_exists('set_time_limit')) {
+                        // Reset timer relative to "now" in case 0 isn't allowed.
+                        @set_time_limit(30);
+                    }
+                    $this->status?->heartbeat();
+                }
 
                 // Periodically close and reopen to flush memory on large sites
                 if ($fileCount % 500 === 0) {
