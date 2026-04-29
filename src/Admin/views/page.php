@@ -137,7 +137,9 @@ defined('ABSPATH') || exit;
                     <?php
                     $backups = $schedule->backups();
                     $backupType = $schedule->type();
+                    echo '<div class="badgerbackup-backups" data-schedule-id="' . esc_attr($id) . '">';
                     require __DIR__ . '/backups-table.php';
+                    echo '</div>';
                     ?>
 
                     <div class="badgerbackup-settings" style="display:none;">

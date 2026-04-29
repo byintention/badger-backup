@@ -28,6 +28,7 @@ final class Actions
         add_action('wp_ajax_badgerbackup_run_async', $this->handleRunAsync(...));
         add_action('wp_ajax_badgerbackup_delete_backup_ajax', $this->handleDeleteBackupAjax(...));
         add_action('wp_ajax_badgerbackup_delete_schedule_ajax', $this->handleDeleteScheduleAjax(...));
+        add_action('wp_ajax_badgerbackup_get_schedule_status', $this->handleGetScheduleStatus(...));
         add_filter('heartbeat_received', $this->heartbeatReceived(...), 10, 2);
     }
 
@@ -137,6 +138,45 @@ final class Actions
         }
 
         exit;
+    }
+
+    /**
+     * Poll endpoint for hosts where Heartbeat is blocked/slow.
+     * Returns running status and refreshed backups table HTML.
+     */
+    private function handleGetScheduleStatus(): void
+    {
+        check_ajax_referer('badgerbackup_ajax');
+
+        if (! current_user_can(self::CAPABILITY)) {
+            wp_send_json_error(['message' => 'Unauthorized.'], 403);
+        }
+
+        $scheduleId = sanitize_text_field($_POST['schedule_id'] ?? '');
+
+        if ($scheduleId === '') {
+            wp_send_json_error(['message' => 'Missing schedule ID.'], 400);
+        }
+
+        $registry = new ScheduleRegistry();
+        $schedule = $registry->get($scheduleId);
+
+        if ($schedule === null) {
+            wp_send_json_error(['message' => 'Schedule not found.'], 404);
+        }
+
+        $backups = $schedule->backups();
+        $backupType = $schedule->type();
+
+        ob_start();
+        require __DIR__ . '/views/backups-table.php';
+        $backupsHtml = (string) ob_get_clean();
+
+        wp_send_json_success([
+            'running' => $schedule->isRunning(),
+            'status'  => $schedule->status(),
+            'backups_html' => $backupsHtml,
+        ]);
     }
 
     private function handleCancel(): void

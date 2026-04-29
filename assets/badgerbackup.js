@@ -131,7 +131,11 @@
                     showNotice('error', 'Could not start backup.');
                     $btn.prop('disabled', false);
                     $status.html('');
+                    return;
                 }
+
+                // Some hosts block/slow Heartbeat; poll status + refresh backups table for ~60s.
+                pollScheduleUntilDone(scheduleId, $panel);
             }).fail(function (xhr) {
                 var msg = 'Could not start backup.';
                 if (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message) {
@@ -145,6 +149,58 @@
                 $status.html('');
             });
         });
+    }
+
+    function pollScheduleUntilDone(scheduleId, $panel) {
+        var start = Date.now();
+        var maxMs = 60000;
+
+        function tick() {
+            $.post(BadgerBackup.ajaxUrl, {
+                action: 'badgerbackup_get_schedule_status',
+                _ajax_nonce: BadgerBackup.nonce,
+                schedule_id: scheduleId
+            }).done(function (resp) {
+                if (!resp || !resp.success || !resp.data) {
+                    return;
+                }
+
+                // Update status area
+                var status = resp.data;
+                var statusEl = $panel.find('.badgerbackup-status').get(0);
+                var runBtn = $panel.find('.badgerbackup-run-btn').get(0);
+
+                if (statusEl) {
+                    if (status.running) {
+                        var action = status.status && status.status.action ? status.status.action : BadgerBackup.running;
+                        var progress = status.status && status.status.progress ? status.status.progress + '%' : '';
+                        statusEl.innerHTML = '<p><span class="spinner is-active" style="float:none;"></span> ' + escHtml(action) + ' ' + escHtml(progress) + '</p>';
+                        if (runBtn) runBtn.disabled = true;
+                    } else {
+                        statusEl.innerHTML = '';
+                        if (runBtn) runBtn.disabled = false;
+                    }
+                }
+
+                // Refresh backups table HTML
+                if (status.backups_html) {
+                    var $wrap = $panel.find('.badgerbackup-backups[data-schedule-id="' + scheduleId + '"]');
+                    if ($wrap.length) {
+                        $wrap.html(status.backups_html);
+                    }
+                }
+
+                if (!status.running) {
+                    return;
+                }
+
+                if ((Date.now() - start) < maxMs) {
+                    setTimeout(tick, 1500);
+                }
+            });
+        }
+
+        setTimeout(tick, 500);
     }
 
     function showNotice(type, message) {
