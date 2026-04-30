@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BadgerBackup
  * Description: Scheduled and manual backups of your WordPress files and database.
- * Version: 0.3.5
+ * Version: 0.3.6
  * Requires PHP: 8.3
  * Requires at least: 6.4
  * Author: Nick Hayward
@@ -16,7 +16,7 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-define('BADGERBACKUP_VERSION', '0.3.5');
+define('BADGERBACKUP_VERSION', '0.3.6');
 define('BADGERBACKUP_FILE', __FILE__);
 define('BADGERBACKUP_DIR', __DIR__);
 define('BADGERBACKUP_BASENAME', plugin_basename(__FILE__));

@@ -47,8 +47,12 @@ final class Logger
             Path::protect($dir);
         }
 
+        $tsLocal = function_exists('wp_date') ? wp_date('c') : gmdate('c');
+        $tsUtc = gmdate('c');
+
         $line = [
-            'ts'    => gmdate('c'),
+            'ts'     => $tsLocal,
+            'ts_utc' => $tsUtc,
             'level' => $level,
             'pid'   => function_exists('getmypid') ? (getmypid() ?: null) : null,
             'msg'   => $message,

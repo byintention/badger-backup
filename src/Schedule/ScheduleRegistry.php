@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace BackupBadger\Schedule;
 
+use BackupBadger\Log\Logger;
+
 final class ScheduleRegistry
 {
     private const string OPTION_PREFIX = 'badgerbackup_schedule_';
@@ -49,7 +51,21 @@ final class ScheduleRegistry
     public function registerCronCallback(): void
     {
         add_action(self::CRON_HOOK, function (string $scheduleId): void {
+            Logger::info('cron.dispatch', [
+                'hook' => self::CRON_HOOK,
+                'schedule_id' => $scheduleId,
+            ]);
+
             $schedule = $this->get($scheduleId);
+
+            if ($schedule === null) {
+                Logger::error('cron.schedule_not_found', [
+                    'hook' => self::CRON_HOOK,
+                    'schedule_id' => $scheduleId,
+                ]);
+                return;
+            }
+
             $schedule?->run();
         });
     }
