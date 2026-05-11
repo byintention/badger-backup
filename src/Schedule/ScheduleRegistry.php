@@ -50,7 +50,9 @@ final class ScheduleRegistry
      */
     public function registerCronCallback(): void
     {
-        add_action(self::CRON_HOOK, function (string $scheduleId): void {
+        add_action(self::CRON_HOOK, function ($scheduleId): void {
+            $scheduleId = (string) $scheduleId;
+
             Logger::info('cron.dispatch', [
                 'hook' => self::CRON_HOOK,
                 'schedule_id' => $scheduleId,

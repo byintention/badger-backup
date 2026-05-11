@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use BackupBadger\Admin\NextBackupSummary;
+
 defined('ABSPATH') || exit;
 
 /** @var array<string, \BackupBadger\Schedule\Schedule> $schedules */
@@ -106,6 +108,8 @@ defined('ABSPATH') || exit;
                             <p><span class="spinner is-active" style="float:none;"></span> Backup in progress…</p>
                         <?php endif; ?>
                     </div>
+
+                    <?php echo NextBackupSummary::htmlParagraph($schedule); ?>
 
                     <div class="badgerbackup-toolbar">
                         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline;">

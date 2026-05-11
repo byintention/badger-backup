@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace BackupBadger\Schedule;
 
+use BackupBadger\Admin\NextBackupSummary;
 use BackupBadger\Backup\Backup;
 use BackupBadger\Backup\BackupType;
 use BackupBadger\Backup\Excludes;
@@ -68,6 +69,7 @@ final class Schedule
     {
         $this->type = $type;
         $this->save();
+        $this->scheduleCron();
     }
 
     public function setFrequency(Frequency $frequency): void
@@ -172,17 +174,49 @@ final class Schedule
         wp_schedule_event($startTimestamp, $cronSchedule['name'], self::CRON_HOOK, [$this->id]);
     }
 
+    /**
+     * WP-Cron matches hook arguments by value; older events may have used a numeric ID
+     * while options/callbacks use a string (or the reverse). Try both so lookups work.
+     *
+     * @return list<array{0: string|int}>
+     */
+    private function cronArgVariants(): array
+    {
+        $variants = [[$this->id]];
+
+        if ($this->id !== '' && ctype_digit($this->id)) {
+            $variants[] = [(int) $this->id];
+        }
+
+        return $variants;
+    }
+
     public function unscheduleCron(): void
     {
-        while (($timestamp = wp_next_scheduled(self::CRON_HOOK, [$this->id])) !== false) {
-            wp_unschedule_event($timestamp, self::CRON_HOOK, [$this->id]);
+        foreach ($this->cronArgVariants() as $args) {
+            while (($timestamp = wp_next_scheduled(self::CRON_HOOK, $args)) !== false) {
+                wp_unschedule_event($timestamp, self::CRON_HOOK, $args);
+            }
         }
     }
 
     public function nextRunTime(): ?int
     {
+        foreach ($this->cronArgVariants() as $args) {
+            $timestamp = wp_next_scheduled(self::CRON_HOOK, $args);
+            if ($timestamp !== false) {
+                return (int) $timestamp;
+            }
+        }
+
+        if (! $this->frequency->isScheduled()) {
+            return null;
+        }
+
+        $this->scheduleCron();
         $timestamp = wp_next_scheduled(self::CRON_HOOK, [$this->id]);
-        return $timestamp !== false ? $timestamp : null;
+
+        return $timestamp !== false ? (int) $timestamp : null;
     }
 
     public function status(): ?array
@@ -208,6 +242,8 @@ final class Schedule
         ];
 
         update_option($this->optionName, $data, autoload: false);
+
+        NextBackupSummary::clearCacheForSchedule($this->id);
     }
 
     public function delete(): void
