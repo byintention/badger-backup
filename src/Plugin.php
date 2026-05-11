@@ -27,6 +27,8 @@ final class Plugin
         $registry = new Schedule\ScheduleRegistry();
         $registry->registerCronCallback();
 
+        Integration\MainWP\MainWPHook::register();
+
         if (is_admin()) {
             add_action('plugins_loaded', $this->loadAdmin(...));
         }
