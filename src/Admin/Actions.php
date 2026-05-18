@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace BackupBadger\Admin;
 
 use BackupBadger\Backup\BackupType;
+use BackupBadger\Integration\SimpleHistory\SimpleHistoryLog;
 use BackupBadger\Log\Logger;
 use BackupBadger\Schedule\Frequency;
 use BackupBadger\Schedule\Schedule;
@@ -209,6 +210,8 @@ final class Actions
         if ($realPath === null) {
             wp_die('Invalid backup file.', 'Download Error', ['response' => 403, 'back_link' => true]);
         }
+
+        SimpleHistoryLog::logBackupDownload($filename, $realPath);
 
         $mimeType = str_ends_with($realPath, '.sql') ? 'application/sql' : 'application/zip';
         $safeFilename = str_replace(['"', "\r", "\n"], '', basename($realPath));
