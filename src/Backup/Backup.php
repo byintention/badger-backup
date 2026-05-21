@@ -64,7 +64,7 @@ final class Backup
         try {
             if ($this->type->includesDatabase()) {
                 $this->status->update('Backing up database', 0);
-                $dbFinal = $backupDir . '/' . $scoped . 'database-' . $timestamp . '.sql';
+                $dbFinal = $backupDir . '/' . $scoped . 'database-' . $timestamp . PdoDumpEngine::databaseDumpExtension();
                 $dbTmp = $dbFinal . '.tmp';
                 Logger::info('backup.db.start', ['tmp' => basename($dbTmp)]);
                 $this->runDatabaseBackup($dbTmp);
@@ -89,8 +89,8 @@ final class Backup
             if ($this->type === BackupType::Complete && $dbTmp !== null && $zipTmp !== null) {
                 $this->status->update('Combining backups', 90);
                 Logger::info('backup.combine.start', [
-                    'sql' => basename($dbTmp),
-                    'zip' => basename($zipTmp),
+                    'database' => basename($dbTmp),
+                    'zip'      => basename($zipTmp),
                 ]);
                 $this->embedDatabaseInArchive($dbTmp, $zipTmp, basename($dbFinal));
                 $dbFinal = null;

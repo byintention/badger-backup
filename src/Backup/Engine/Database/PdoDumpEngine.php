@@ -11,6 +11,9 @@ use Druidfi\Mysqldump\Mysqldump;
 
 final class PdoDumpEngine implements EngineInterface
 {
+    private const string EXTENSION_SQL = '.sql';
+    private const string EXTENSION_SQL_GZ = '.sql.gz';
+
     /** @var list<string> */
     private array $warnings = [];
 
@@ -22,13 +25,15 @@ final class PdoDumpEngine implements EngineInterface
         $this->warnings = [];
         $this->errors = [];
 
+        $useGzip = self::willUseGzipForPath($outputPath);
+
+        if (self::gzipRequested() && ! self::gzipAvailable()) {
+            $this->warnings[] = 'Gzip compression is not available (zlib/gzopen missing). Database dump saved uncompressed.';
+        }
+
         try {
             $dsn = $this->buildDsn();
-            Logger::info('db.dump.start', [
-                'output' => basename($outputPath),
-                'dsn' => preg_replace('/;charset=.*/', '', $dsn) ?: $dsn,
-            ]);
-            $dump = new Mysqldump($dsn, DB_USER, DB_PASSWORD, [
+            $settings = [
                 'add-drop-table'     => true,
                 'single-transaction' => true,
                 'lock-tables'        => false,
@@ -37,7 +42,19 @@ final class PdoDumpEngine implements EngineInterface
                 'add-locks'          => true,
                 'extended-insert'    => true,
                 'disable-keys'       => true,
+            ];
+
+            if ($useGzip) {
+                $settings['compress'] = 'Gzip';
+            }
+
+            Logger::info('db.dump.start', [
+                'output' => basename($outputPath),
+                'gzip'   => $useGzip,
+                'dsn'    => preg_replace('/;charset=.*/', '', $dsn) ?: $dsn,
             ]);
+
+            $dump = new Mysqldump($dsn, DB_USER, DB_PASSWORD, $settings);
 
             $dump->start($outputPath);
         } catch (\Throwable $e) {
@@ -47,8 +64,8 @@ final class PdoDumpEngine implements EngineInterface
             error_log('BadgerBackup PdoDumpEngine error: ' . $e->getMessage());
             Logger::error('db.dump.error', [
                 'output' => basename($outputPath),
-                'error' => $e->getMessage(),
-                'class' => $e::class,
+                'error'  => $e->getMessage(),
+                'class'  => $e::class,
             ]);
 
             throw new EngineException('PDO database dump failed', previous: $e);
@@ -63,7 +80,8 @@ final class PdoDumpEngine implements EngineInterface
 
         Logger::info('db.dump.done', [
             'output' => basename($outputPath),
-            'bytes' => filesize($outputPath) ?: 0,
+            'bytes'  => filesize($outputPath) ?: 0,
+            'gzip'   => $useGzip,
         ]);
 
         return $outputPath;
@@ -74,11 +92,13 @@ final class PdoDumpEngine implements EngineInterface
         return file_exists($filePath) && filesize($filePath) > 0;
     }
 
+    /** @return list<string> */
     public function warnings(): array
     {
         return $this->warnings;
     }
 
+    /** @return list<string> */
     public function errors(): array
     {
         return $this->errors;
@@ -91,6 +111,41 @@ final class PdoDumpEngine implements EngineInterface
         }
 
         return class_exists(Mysqldump::class);
+    }
+
+    public static function gzipAvailable(): bool
+    {
+        return function_exists('gzopen');
+    }
+
+    public static function gzipRequested(): bool
+    {
+        return (bool) apply_filters('badgerbackup_database_gzip', true);
+    }
+
+    public static function useGzip(): bool
+    {
+        return self::gzipRequested() && self::gzipAvailable();
+    }
+
+    /** Filename suffix for a new database dump (e.g. `.sql.gz` or `.sql`). */
+    public static function databaseDumpExtension(): string
+    {
+        return self::useGzip() ? self::EXTENSION_SQL_GZ : self::EXTENSION_SQL;
+    }
+
+    public static function isGzipDumpPath(string $path): bool
+    {
+        return str_ends_with(strtolower($path), self::EXTENSION_SQL_GZ);
+    }
+
+    private static function willUseGzipForPath(string $outputPath): bool
+    {
+        if (self::isGzipDumpPath($outputPath)) {
+            return self::gzipAvailable();
+        }
+
+        return self::useGzip();
     }
 
     private function buildDsn(): string

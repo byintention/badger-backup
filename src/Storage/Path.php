@@ -189,16 +189,39 @@ final class Path
     }
 
     /**
+     * Sanitizes a backup filename from request input.
+     *
+     * Do not use {@see sanitize_file_name()} — WordPress may rewrite `.sql.gz` to `.sql_.gz`.
+     */
+    public static function sanitizeBackupFilename(string $filename): ?string
+    {
+        $filename = basename($filename);
+        $filename = str_replace(["\0", "\r", "\n"], '', $filename);
+
+        if ($filename === '' || $filename === '.' || $filename === '..') {
+            return null;
+        }
+
+        if (! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/', $filename)) {
+            return null;
+        }
+
+        if (! self::isBackupFile($filename)) {
+            return null;
+        }
+
+        return $filename;
+    }
+
+    /**
      * Validates that a filename is safe and resolves to a file inside the backup dir.
      * Returns the full real path, or null if validation fails.
      */
     public static function validateBackupPath(string $filename): ?string
     {
-        if ($filename === '' || str_contains($filename, "\0")) {
-            return null;
-        }
+        $filename = self::sanitizeBackupFilename($filename);
 
-        if (! self::isBackupFile($filename)) {
+        if ($filename === null) {
             return null;
         }
 
@@ -295,7 +318,14 @@ final class Path
 
     private static function isBackupFile(string $filename): bool
     {
+        $lower = strtolower($filename);
+
+        if (str_ends_with($lower, '.sql.gz')) {
+            return true;
+        }
+
         $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+
         return in_array($extension, ['zip', 'sql'], strict: true);
     }
 

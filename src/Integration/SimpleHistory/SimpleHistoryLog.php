@@ -35,7 +35,10 @@ final class SimpleHistoryLog
                 $context['backup_size'] = (string) $size;
             }
 
-            $context['backup_type'] = str_ends_with($realPath, '.sql') ? 'database' : 'files';
+            $lowerPath = strtolower($realPath);
+            $context['backup_type'] = str_ends_with($lowerPath, '.sql.gz') || str_ends_with($lowerPath, '.sql')
+                ? 'database'
+                : 'files';
         }
 
         /**

@@ -9,13 +9,14 @@ use BackupBadger\Backup\BackupType;
 /** @var list<\SplFileInfo> $backups */
 /** @var BackupType $backupType */
 
-// Complete/File backups produce *-files-*.zip, Database backups produce *-database-*.sql.
+// Complete/File backups produce *-files-*.zip, Database backups produce *-database-*.sql(.gz).
 // Filter by filename pattern so each tab only shows its own backups.
 $filtered = array_filter($backups, static function (\SplFileInfo $b) use ($backupType): bool {
     $name = $b->getFilename();
 
     return match ($backupType) {
-        BackupType::Database => str_contains($name, '-database-') && str_ends_with($name, '.sql'),
+        BackupType::Database => str_contains($name, '-database-')
+            && (str_ends_with($name, '.sql') || str_ends_with($name, '.sql.gz')),
         BackupType::File,
         BackupType::Complete => str_contains($name, '-files-') && str_ends_with($name, '.zip'),
     };

@@ -203,7 +203,7 @@ final class Actions
     {
         $this->verifyRequest('badgerbackup_download_backup');
 
-        $filename = sanitize_file_name($_GET['file'] ?? '');
+        $filename = isset($_GET['file']) ? (string) wp_unslash($_GET['file']) : '';
 
         $realPath = Path::validateBackupPath($filename);
 
@@ -211,9 +211,13 @@ final class Actions
             wp_die('Invalid backup file.', 'Download Error', ['response' => 403, 'back_link' => true]);
         }
 
-        SimpleHistoryLog::logBackupDownload($filename, $realPath);
+        SimpleHistoryLog::logBackupDownload(basename($realPath), $realPath);
 
-        $mimeType = str_ends_with($realPath, '.sql') ? 'application/sql' : 'application/zip';
+        $mimeType = match (true) {
+            str_ends_with(strtolower($realPath), '.sql.gz') => 'application/gzip',
+            str_ends_with(strtolower($realPath), '.sql') => 'application/sql',
+            default => 'application/zip',
+        };
         $safeFilename = str_replace(['"', "\r", "\n"], '', basename($realPath));
         $fileSize = filesize($realPath);
 
@@ -250,7 +254,7 @@ final class Actions
     {
         $this->verifyRequest('badgerbackup_delete_backup');
 
-        $filename = sanitize_file_name($_REQUEST['file'] ?? '');
+        $filename = isset($_REQUEST['file']) ? (string) wp_unslash($_REQUEST['file']) : '';
 
         $realPath = Path::validateBackupPath($filename);
 
@@ -337,7 +341,7 @@ final class Actions
             wp_send_json_error(['message' => 'Unauthorized.'], 403);
         }
 
-        $filename = sanitize_file_name($_POST['file'] ?? '');
+        $filename = isset($_POST['file']) ? (string) wp_unslash($_POST['file']) : '';
         $realPath = Path::validateBackupPath($filename);
 
         if ($realPath === null) {
