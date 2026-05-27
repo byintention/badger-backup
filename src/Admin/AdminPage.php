@@ -39,10 +39,12 @@ final class AdminPage
         $version = BADGERBACKUP_VERSION;
         $assetsUrl = plugins_url('assets/', BADGERBACKUP_FILE);
 
+        wp_enqueue_style('media-views');
+
         wp_enqueue_style(
             'badgerbackup-admin',
             $assetsUrl . 'badgerbackup.css',
-            [],
+            ['media-views'],
             $version,
         );
 

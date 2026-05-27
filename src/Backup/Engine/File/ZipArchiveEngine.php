@@ -22,6 +22,9 @@ final class ZipArchiveEngine implements EngineInterface
     public function __construct(
         private readonly Excludes $excludes,
         private readonly ?Status $status = null,
+        private readonly int $estimatedFileCount = 0,
+        private readonly int $progressMin = 0,
+        private readonly int $progressMax = 100,
     ) {}
 
     public function backup(string $outputPath): string
@@ -88,13 +91,11 @@ final class ZipArchiveEngine implements EngineInterface
 
                 $fileCount++;
 
-                // Keep the process alive during long archives.
                 if ($fileCount % 50 === 0) {
                     if (function_exists('set_time_limit')) {
-                        // Reset timer relative to "now" in case 0 isn't allowed.
                         @set_time_limit(30);
                     }
-                    $this->status?->heartbeat();
+                    $this->reportFileProgress($fileCount);
                 }
 
                 // Periodically close and reopen to flush memory on large sites
@@ -184,6 +185,35 @@ final class ZipArchiveEngine implements EngineInterface
     public static function isAvailable(): bool
     {
         return class_exists(\ZipArchive::class);
+    }
+
+    public static function countFiles(Excludes $excludes): int
+    {
+        $count = 0;
+        $iterator = $excludes->filterIterator(Path::root());
+
+        foreach ($iterator as $file) {
+            if ($file->isFile()) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    private function reportFileProgress(int $fileCount): void
+    {
+        if ($this->status === null) {
+            return;
+        }
+
+        if ($this->estimatedFileCount > 0) {
+            $fraction = min($fileCount / $this->estimatedFileCount, 1.0);
+            $pct = $this->progressMin + (int) round($fraction * ($this->progressMax - $this->progressMin));
+            $this->status->update('Backing up files', min($pct, $this->progressMax));
+        } else {
+            $this->status->heartbeat();
+        }
     }
 
     private function cleanup(string $path): void

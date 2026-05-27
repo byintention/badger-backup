@@ -49,6 +49,11 @@
     min-height: 1px;
 }
 
+.badgerbackup-status .media-progress-bar {
+    width: 100%;
+    margin: 8px 0;
+}
+
 .badgerbackup-toolbar {
     margin: 1em 0;
 }

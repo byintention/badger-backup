@@ -6,6 +6,7 @@ namespace BackupBadger\Backup\Engine\Database;
 
 use BackupBadger\Backup\Engine\EngineException;
 use BackupBadger\Backup\Engine\EngineInterface;
+use BackupBadger\Backup\Status;
 use BackupBadger\Log\Logger;
 use Druidfi\Mysqldump\Mysqldump;
 
@@ -19,6 +20,10 @@ final class PdoDumpEngine implements EngineInterface
 
     /** @var list<string> */
     private array $errors = [];
+
+    public function __construct(
+        private readonly ?Status $status = null,
+    ) {}
 
     public function backup(string $outputPath): string
     {
@@ -55,6 +60,20 @@ final class PdoDumpEngine implements EngineInterface
             ]);
 
             $dump = new Mysqldump($dsn, DB_USER, DB_PASSWORD, $settings);
+
+            if ($this->status !== null) {
+                $status = $this->status;
+
+                $dump->setInfoHook(function (string $object, array $info) use ($status): void {
+                    $tableName = $info['name'] ?? '';
+
+                    if (($info['completed'] ?? false) === true) {
+                        $status->update('Creating database backup — ' . $tableName, -1);
+                    } else {
+                        $status->heartbeat();
+                    }
+                });
+            }
 
             $dump->start($outputPath);
         } catch (\Throwable $e) {
@@ -146,6 +165,19 @@ final class PdoDumpEngine implements EngineInterface
         }
 
         return self::useGzip();
+    }
+
+    private function countTables(): int
+    {
+        try {
+            $dsn = $this->buildDsn();
+            $pdo = new \PDO($dsn, DB_USER, DB_PASSWORD, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+            $stmt = $pdo->query('SHOW TABLES');
+
+            return $stmt !== false ? $stmt->rowCount() : 0;
+        } catch (\Throwable) {
+            return 0;
+        }
     }
 
     private function buildDsn(): string

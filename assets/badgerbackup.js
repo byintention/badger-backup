@@ -12,7 +12,6 @@
     }
 
     function initTabs() {
-        // Initial value from server-selected tab
         if (typeof BadgerBackup !== 'undefined' && BadgerBackup.activeTab) {
             setActiveScheduleIdFromTabKey(BadgerBackup.activeTab);
         }
@@ -21,7 +20,6 @@
             var $root = $('.badgerbackup-tabs').first();
             if ($root.length === 0) return;
 
-            // If any panel is active already, we're done.
             if ($root.find('.tabsPanel .tabContent.active').length > 0) {
                 return;
             }
@@ -30,13 +28,11 @@
             var $firstLi = $firstTab.closest('li');
             var panelId = $firstTab.attr('aria-controls');
 
-            // Tabs
             $root.find('.tabList [role="tab"]').attr('aria-selected', 'false');
             $root.find('.tabList li').removeClass('active').attr('aria-selected', 'false');
             $firstTab.attr('aria-selected', 'true');
             $firstLi.addClass('active').attr('aria-selected', 'true');
 
-            // Panels
             $root.find('.tabsPanel .tabContent').removeClass('active');
             if (panelId) {
                 $('#' + panelId).addClass('active');
@@ -50,21 +46,18 @@
         $(document).on('click', '.badgerbackup-tabs [role="tab"]', function () {
             var $btn = $(this);
             var panelId = $btn.attr('aria-controls');
-            var tabKey = $btn.data('tab'); // schedule id or 'new'
+            var tabKey = $btn.data('tab');
 
-            // Tabs
             var $tabs = $btn.closest('.tabList').find('[role="tab"]');
             $tabs.attr('aria-selected', 'false').closest('li').removeClass('active').attr('aria-selected', 'false');
             $btn.attr('aria-selected', 'true').closest('li').addClass('active').attr('aria-selected', 'true');
 
-            // Panels
             var $tabsPanel = $btn.closest('.badgerbackup-tabs').find('.tabsPanel');
             $tabsPanel.find('.tabContent').removeClass('active');
             $('#' + panelId).addClass('active');
 
             setActiveScheduleIdFromTabKey(tabKey);
 
-            // Update URL for refresh/deep link
             try {
                 var url = new URL(window.location.href);
                 url.searchParams.set('tab', tabKey);
@@ -74,7 +67,6 @@
             }
         });
 
-        // Make sure the first panel is visible on initial load.
         forceFirstTabVisible();
     }
 
@@ -83,6 +75,39 @@
             var panel = $(this).closest('.tabContent');
             panel.find('.badgerbackup-settings').slideToggle(200);
         });
+    }
+
+    // --- Progress bar rendering ---
+
+    function renderBackupStatus(statusEl, runBtn, statusData) {
+        if (!statusEl) return;
+
+        if (statusData.running) {
+            var action = statusData.status && statusData.status.action
+                ? statusData.status.action
+                : BadgerBackup.running;
+            var progress = statusData.status && typeof statusData.status.progress === 'number'
+                ? statusData.status.progress
+                : 0;
+
+            var label = escHtml(action);
+
+            if (progress >= 0) {
+                var pct = Math.max(0, Math.min(100, progress));
+                label += ' (' + pct + '%)';
+                statusEl.innerHTML =
+                    '<p>' + label + '</p>' +
+                    '<div class="media-progress-bar"><div style="width:' + pct + '%"></div></div>';
+            } else {
+                statusEl.innerHTML =
+                    '<p><span class="spinner is-active" style="float:none;"></span> ' + label + '</p>';
+            }
+
+            if (runBtn) runBtn.disabled = true;
+        } else {
+            statusEl.innerHTML = '';
+            if (runBtn) runBtn.disabled = false;
+        }
     }
 
     function initRunNowAjax() {
@@ -109,7 +134,10 @@
             activeScheduleId = scheduleId;
 
             $btn.prop('disabled', true);
-            $status.html('<p><span class="spinner is-active" style="float:none;"></span> Starting backup…</p>');
+            renderBackupStatus($status.get(0), $btn.get(0), {
+                running: true,
+                status: { action: 'Starting backup\u2026', progress: 0 }
+            });
 
             if (typeof wp !== 'undefined' && wp.heartbeat) {
                 wp.heartbeat.interval('fast');
@@ -120,8 +148,6 @@
                 _ajax_nonce: BadgerBackup.runNonce,
                 schedule_id: scheduleId
             }).done(function (resp, _textStatus, xhr) {
-                // The async handler flushes early; heartbeat will drive actual progress UI.
-                // Treat any HTTP 200 as started, even if parsing/json got weird.
                 var ok = false;
 
                 if (resp && resp.success === true) ok = true;
@@ -134,7 +160,6 @@
                     return;
                 }
 
-                // Some hosts block/slow Heartbeat; poll status + refresh backups table for ~60s.
                 pollScheduleUntilDone(scheduleId, $panel);
             }).fail(function (xhr) {
                 var msg = 'Could not start backup.';
@@ -152,9 +177,6 @@
     }
 
     function pollScheduleUntilDone(scheduleId, $panel) {
-        var start = Date.now();
-        var maxMs = 60000;
-
         function tick() {
             $.post(BadgerBackup.ajaxUrl, {
                 action: 'badgerbackup_get_schedule_status',
@@ -165,24 +187,12 @@
                     return;
                 }
 
-                // Update status area
                 var status = resp.data;
                 var statusEl = $panel.find('.badgerbackup-status').get(0);
                 var runBtn = $panel.find('.badgerbackup-run-btn').get(0);
 
-                if (statusEl) {
-                    if (status.running) {
-                        var action = status.status && status.status.action ? status.status.action : BadgerBackup.running;
-                        var progress = status.status && status.status.progress ? status.status.progress + '%' : '';
-                        statusEl.innerHTML = '<p><span class="spinner is-active" style="float:none;"></span> ' + escHtml(action) + ' ' + escHtml(progress) + '</p>';
-                        if (runBtn) runBtn.disabled = true;
-                    } else {
-                        statusEl.innerHTML = '';
-                        if (runBtn) runBtn.disabled = false;
-                    }
-                }
+                renderBackupStatus(statusEl, runBtn, status);
 
-                // Refresh backups table HTML
                 if (status.backups_html) {
                     var $wrap = $panel.find('.badgerbackup-backups[data-schedule-id="' + scheduleId + '"]');
                     if ($wrap.length) {
@@ -190,12 +200,8 @@
                     }
                 }
 
-                if (!status.running) {
-                    return;
-                }
-
-                if ((Date.now() - start) < maxMs) {
-                    setTimeout(tick, 1500);
+                if (status.running) {
+                    setTimeout(tick, 2000);
                 }
             });
         }
@@ -222,7 +228,7 @@
             var $row = $link.closest('tr');
             var filename = $link.data('file');
 
-            $link.text('Deleting…').css('pointer-events', 'none');
+            $link.text('Deleting\u2026').css('pointer-events', 'none');
 
             $.post(BadgerBackup.ajaxUrl, {
                 action: 'badgerbackup_delete_backup_ajax',
@@ -258,7 +264,7 @@
             var scheduleId = $btn.data('schedule-id');
             var $panel = $('[role="tabpanel"][data-schedule-id="' + scheduleId + '"]');
 
-            $btn.text('Deleting…').css('pointer-events', 'none');
+            $btn.text('Deleting\u2026').css('pointer-events', 'none');
 
             $.post(BadgerBackup.ajaxUrl, {
                 action: 'badgerbackup_delete_schedule_ajax',
@@ -297,27 +303,21 @@
             if (!data.badgerbackup_status) return;
 
             var status = data.badgerbackup_status;
-            var panel = document.querySelector('.badgerbackup-panel[data-schedule-id="' + activeScheduleId + '"]');
+            var panel = document.querySelector('.tabContent[data-schedule-id="' + activeScheduleId + '"]');
 
             if (!panel) return;
 
             var statusEl = panel.querySelector('.badgerbackup-status');
             var runBtn = panel.querySelector('.badgerbackup-run-btn');
 
-            if (status.running) {
-                var action = status.status && status.status.action ? status.status.action : BadgerBackup.running;
-                var progress = status.status && status.status.progress ? status.status.progress + '%' : '';
-                statusEl.innerHTML = '<p><span class="spinner is-active" style="float:none;"></span> ' + escHtml(action) + ' ' + escHtml(progress) + '</p>';
-                if (runBtn) runBtn.disabled = true;
+            renderBackupStatus(statusEl, runBtn, status);
 
+            if (status.running) {
                 if (!backupRunning) {
                     backupRunning = true;
                     wp.heartbeat.interval('fast');
                 }
             } else {
-                statusEl.innerHTML = '';
-                if (runBtn) runBtn.disabled = false;
-
                 if (backupRunning) {
                     backupRunning = false;
                     wp.heartbeat.interval('standard');

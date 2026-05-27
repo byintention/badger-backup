@@ -62,8 +62,22 @@ final class Backup
         $zipTmp = null;
 
         try {
+            if ($this->type->includesFiles()) {
+                $this->status->update('Backing up files', 0);
+                $zipFinal = $backupDir . '/' . $scoped . 'files-' . $timestamp . '.zip';
+                $zipTmp = $zipFinal . '.tmp';
+
+                $fileCount = ZipArchiveEngine::countFiles($this->excludes);
+                Logger::info('backup.files.start', ['tmp' => basename($zipTmp), 'estimated_files' => $fileCount]);
+                $this->runFileBackup($zipTmp, $fileCount, 0, 100);
+                Logger::info('backup.files.done', [
+                    'tmp' => basename($zipTmp),
+                    'bytes' => file_exists($zipTmp) ? (filesize($zipTmp) ?: 0) : 0,
+                ]);
+            }
+
             if ($this->type->includesDatabase()) {
-                $this->status->update('Backing up database', 0);
+                $this->status->update('Creating database backup…', -1);
                 $dbFinal = $backupDir . '/' . $scoped . 'database-' . $timestamp . PdoDumpEngine::databaseDumpExtension();
                 $dbTmp = $dbFinal . '.tmp';
                 Logger::info('backup.db.start', ['tmp' => basename($dbTmp)]);
@@ -74,20 +88,8 @@ final class Backup
                 ]);
             }
 
-            if ($this->type->includesFiles()) {
-                $this->status->update('Backing up files', $this->type === BackupType::Complete ? 50 : 0);
-                $zipFinal = $backupDir . '/' . $scoped . 'files-' . $timestamp . '.zip';
-                $zipTmp = $zipFinal . '.tmp';
-                Logger::info('backup.files.start', ['tmp' => basename($zipTmp)]);
-                $this->runFileBackup($zipTmp);
-                Logger::info('backup.files.done', [
-                    'tmp' => basename($zipTmp),
-                    'bytes' => file_exists($zipTmp) ? (filesize($zipTmp) ?: 0) : 0,
-                ]);
-            }
-
             if ($this->type === BackupType::Complete && $dbTmp !== null && $zipTmp !== null) {
-                $this->status->update('Combining backups', 90);
+                $this->status->update('Finalising backup…', -1);
                 Logger::info('backup.combine.start', [
                     'database' => basename($dbTmp),
                     'zip'      => basename($zipTmp),
@@ -164,7 +166,7 @@ final class Backup
             throw new EngineException('PDO MySQL extension is not available. Cannot back up the database.');
         }
 
-        $engine = new PdoDumpEngine();
+        $engine = new PdoDumpEngine($this->status);
 
         try {
             $engine->backup($outputPath);
@@ -174,13 +176,13 @@ final class Backup
         }
     }
 
-    private function runFileBackup(string $outputPath): void
+    private function runFileBackup(string $outputPath, int $fileCount = 0, int $progressMin = 0, int $progressMax = 100): void
     {
         if (! ZipArchiveEngine::isAvailable()) {
             throw new EngineException('ZipArchive extension is not available. Cannot back up files.');
         }
 
-        $engine = new ZipArchiveEngine($this->excludes, $this->status);
+        $engine = new ZipArchiveEngine($this->excludes, $this->status, $fileCount, $progressMin, $progressMax);
 
         try {
             $engine->backup($outputPath);
