@@ -1,4 +1,10 @@
-.cursor/
+# Local Cursor notes, research, and historical plans.
+# Track .cursor/rules/, .cursor/skills/, and hooks if added.
+.cursor/notes/
+.cursor/archive/
+.cursor/competitors/
+.cursor/backup-competitor-comparison.md
+.cursor/security-audit.md
 
 # OS junk
 .DS_Store

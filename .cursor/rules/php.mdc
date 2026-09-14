@@ -1,0 +1,28 @@
+---
+description: PHP 8.3 conventions for BadgerBackup source
+globs: "**/*.php"
+alwaysApply: false
+---
+
+# PHP
+
+- `declare(strict_types=1);`, `final` classes, enums, typed/readonly properties, 4-space indent
+- Namespace is `BackupBadger\` even though the product slug is `badgerbackup` — do not rename
+- New engines belong under `src/Backup/Engine/`. Current implementations are PDO dump and ZipArchive only
+
+```php
+// ❌ BAD — skip capability or nonce
+public function handleDelete(): void {
+    $id = $_POST['schedule_id'];
+    (new ScheduleRegistry())->get($id)?->delete();
+}
+
+// ✅ GOOD
+private function handleDelete(): void {
+    $this->verifyRequest('badgerbackup_delete_schedule');
+    $id = $this->requireScheduleId();
+    // ...
+}
+```
+
+Admin notices must not include raw paths, DB credentials, or engine stderr.

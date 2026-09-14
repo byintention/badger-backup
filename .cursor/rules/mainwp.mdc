@@ -1,0 +1,16 @@
+---
+description: MainWP child contract — do not change the wire format
+globs: src/Integration/MainWP/**
+alwaysApply: false
+---
+
+# MainWP child contract
+
+Source of truth: `src/Integration/MainWP/MainWPHook.php`.
+
+- Filter: `mainwp_child_extra_execution`
+- POST key: `action` = `badgerbackup_status` (`MainWPHook::REQUEST_ACTION`)
+- Response key: `badgerbackup` (`MainWPHook::RESPONSE_KEY`)
+- Do **not** introduce `bb_action` or implement the dashboard companion in this repo
+
+Dashboard companion brief (separate plugin): `docs/mainwp-dashboard-companion-cursor-instructions.md`

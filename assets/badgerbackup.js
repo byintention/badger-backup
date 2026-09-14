@@ -136,7 +136,7 @@
             $btn.prop('disabled', true);
             renderBackupStatus($status.get(0), $btn.get(0), {
                 running: true,
-                status: { action: 'Starting backup\u2026', progress: 0 }
+                status: { action: 'Starting backup\u2026', progress: -1 }
             });
 
             if (typeof wp !== 'undefined' && wp.heartbeat) {

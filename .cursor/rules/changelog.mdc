@@ -1,0 +1,18 @@
+---
+description: Append to .cursor/notes/changelog.md after completing a task
+alwaysApply: true
+---
+
+# Changelog
+
+After completing a task, prepend two lines to `.cursor/notes/changelog.md` (create the file if it does not exist):
+
+```
+YYYY-MM-DD
+Summary in up to 30 words
+```
+
+- Use today's date
+- Keep the summary to 30 words
+- First line is the date, second line is the summary
+- Prepend; do not rewrite existing entries
