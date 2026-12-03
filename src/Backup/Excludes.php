@@ -76,12 +76,13 @@ final class Excludes
     {
         $dirIterator = new \RecursiveDirectoryIterator(
             $directory,
-            \FilesystemIterator::SKIP_DOTS | \FilesystemIterator::FOLLOW_SYMLINKS,
+            \FilesystemIterator::SKIP_DOTS,
         );
 
         $filtered = new \RecursiveCallbackFilterIterator(
             $dirIterator,
-            fn (\SplFileInfo $file): bool => ! $this->matches($file->getPathname()),
+            fn (\SplFileInfo $file): bool => Path::isInsideRoot($file->getPathname())
+                && ! $this->matches($file->getPathname()),
         );
 
         return new \RecursiveIteratorIterator(

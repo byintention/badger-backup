@@ -1,11 +1,11 @@
 ---
-description: Append to .cursor/notes/changelog.md after completing a task
+description: Append to docs/changelog.md after completing a task
 alwaysApply: true
 ---
 
 # Changelog
 
-After completing a task, prepend two lines to `.cursor/notes/changelog.md` (create the file if it does not exist):
+After completing a task, append two lines to `docs/changelog.md` (create the file if it does not exist):
 
 ```
 YYYY-MM-DD

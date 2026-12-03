@@ -190,14 +190,10 @@ defined('ABSPATH') || exit;
                         <td><?php echo esc_html(size_format($backup->getSize())); ?></td>
                         <td><?php echo esc_html(wp_date('M j, Y g:i A', $backup->getMTime())); ?></td>
                         <td>
-                            <a href="<?php echo esc_url(wp_nonce_url(
-                                add_query_arg([
-                                    'action' => 'badgerbackup_download',
-                                    'file'   => $backup->getFilename(),
-                                ], admin_url('admin-post.php')),
-                                'badgerbackup_download_backup',
-                                'badgerbackup_nonce',
-                            )); ?>">Download</a>
+                            <?php
+                            $downloadFilename = $backup->getFilename();
+                            require __DIR__ . '/download-form.php';
+                            ?>
                             |
                             <a href="#"
                                class="submitdelete badgerbackup-delete-backup"

@@ -22,17 +22,10 @@ final class Status
 
     public function update(string $action, int $progress = 0): void
     {
-        $pid = getmypid();
-
-        $data = [
-            'action'    => $action,
-            'progress'  => $progress,
-            'timestamp' => time(),
-            'pid'       => is_int($pid) ? $pid : 0,
-        ];
-
-        file_put_contents($this->filePath, wp_json_encode($data), LOCK_EX);
-        $this->pulseLock();
+        $this->persist([
+            'action'   => $action,
+            'progress' => $progress,
+        ]);
     }
 
     /**
@@ -46,12 +39,98 @@ final class Status
             return;
         }
 
-        $data['timestamp'] = time();
+        $this->persist($data);
+    }
+
+    /**
+     * SIGTERM the backup worker only if the PID still looks like this PHP process.
+     */
+    public function terminateBackupProcess(): bool
+    {
+        $data = $this->read();
+
+        if ($data === null) {
+            return false;
+        }
+
+        $pid = (int) ($data['pid'] ?? 0);
+
+        if ($pid <= 1 || ! function_exists('posix_kill')) {
+            return false;
+        }
+
+        if (! @posix_kill($pid, 0)) {
+            return false;
+        }
+
+        if (! self::cmdlineLooksLikePhp($pid)) {
+            return false;
+        }
+
+        $expected = $data['proc_start'] ?? null;
+
+        if (is_string($expected) && $expected !== '') {
+            $actual = self::linuxProcessStartToken($pid);
+
+            if ($actual === null || $actual !== $expected) {
+                return false;
+            }
+        }
+
+        return @posix_kill($pid, 15);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function persist(array $data): void
+    {
         $pid = getmypid();
-        $data['pid'] = is_int($pid) ? $pid : 0;
+        $pid = is_int($pid) ? $pid : 0;
+
+        $data['timestamp'] = time();
+        $data['pid'] = $pid;
+
+        if ($pid > 1) {
+            $token = self::linuxProcessStartToken($pid);
+
+            if ($token !== null) {
+                $data['proc_start'] = $token;
+            }
+        }
 
         file_put_contents($this->filePath, wp_json_encode($data), LOCK_EX);
         $this->pulseLock();
+    }
+
+    private static function cmdlineLooksLikePhp(int $pid): bool
+    {
+        $cmd = @file_get_contents('/proc/' . $pid . '/cmdline');
+
+        if ($cmd === false || $cmd === '') {
+            return false;
+        }
+
+        return str_contains(strtolower(str_replace("\0", ' ', $cmd)), 'php');
+    }
+
+    private static function linuxProcessStartToken(int $pid): ?string
+    {
+        $stat = @file_get_contents('/proc/' . $pid . '/stat');
+
+        if ($stat === false) {
+            return null;
+        }
+
+        $rparen = strrpos($stat, ')');
+
+        if ($rparen === false) {
+            return null;
+        }
+
+        $fields = explode(' ', trim(substr($stat, $rparen + 1)));
+
+        return $fields[19] ?? null;
     }
 
     private function pulseLock(): void
@@ -109,8 +188,22 @@ final class Status
             return true;
         }
 
-        if (isset($data['pid']) && $data['pid'] > 0 && function_exists('posix_kill') && ! @posix_kill((int) $data['pid'], 0)) {
-            return true;
+        if (isset($data['pid']) && $data['pid'] > 0 && function_exists('posix_kill')) {
+            $pid = (int) $data['pid'];
+
+            if (! @posix_kill($pid, 0)) {
+                return true;
+            }
+
+            $expected = $data['proc_start'] ?? null;
+
+            if (is_string($expected) && $expected !== '') {
+                $actual = self::linuxProcessStartToken($pid);
+
+                if ($actual === null || $actual !== $expected) {
+                    return true;
+                }
+            }
         }
 
         return false;

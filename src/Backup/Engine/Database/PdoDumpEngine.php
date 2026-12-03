@@ -8,6 +8,7 @@ use BackupBadger\Backup\Engine\EngineException;
 use BackupBadger\Backup\Engine\EngineInterface;
 use BackupBadger\Backup\Status;
 use BackupBadger\Log\Logger;
+use BackupBadger\Storage\Path;
 use Druidfi\Mysqldump\Mysqldump;
 
 final class PdoDumpEngine implements EngineInterface
@@ -80,10 +81,11 @@ final class PdoDumpEngine implements EngineInterface
             $this->errors[] = 'PDO database dump failed';
             $this->cleanup($outputPath);
 
-            error_log('BadgerBackup PdoDumpEngine error: ' . $e->getMessage());
+            $message = Path::redactBackupDir($e->getMessage());
+            error_log('BadgerBackup PdoDumpEngine error: ' . $message);
             Logger::error('db.dump.error', [
                 'output' => basename($outputPath),
-                'error'  => $e->getMessage(),
+                'error'  => $message,
                 'class'  => $e::class,
             ]);
 

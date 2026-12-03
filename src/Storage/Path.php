@@ -47,6 +47,21 @@ final class Path
     }
 
     /**
+     * Whether $path resolves inside the site root (symlink targets included).
+     */
+    public static function isInsideRoot(string $path): bool
+    {
+        $root = realpath(self::root());
+        $real = realpath($path);
+
+        if ($root === false || $real === false) {
+            return false;
+        }
+
+        return $real === $root || str_starts_with($real, $root . '/');
+    }
+
+    /**
      * Applies all protections to the backup directory:
      * .htaccess, index.html, directory permissions.
      */
@@ -308,6 +323,16 @@ final class Path
         }
 
         rmdir($dir);
+    }
+
+    /** The backup directory name is the secret protecting backups on non-Apache hosts; keep it out of logs. */
+    public static function redactBackupDir(string $message): string
+    {
+        $dir = self::backupDir();
+        $real = realpath($dir);
+        $search = $real !== false && $real !== $dir ? [$real, $dir] : [$dir];
+
+        return str_replace($search, '[backup-dir]', $message);
     }
 
     /** Clears the cached backup directory path (useful for testing). */

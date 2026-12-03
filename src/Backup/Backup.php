@@ -48,7 +48,6 @@ final class Backup
         Logger::info('backup.run.start', [
             'schedule_id' => $this->scheduleId,
             'type' => $this->type->value,
-            'backup_dir' => $backupDir,
         ]);
 
         if (! is_dir($backupDir)) {
@@ -115,7 +114,7 @@ final class Backup
         } catch (\Throwable $e) {
             Logger::error('backup.run.error', [
                 'schedule_id' => $this->scheduleId,
-                'error' => $e->getMessage(),
+                'error' => Path::redactBackupDir($e->getMessage()),
                 'class' => $e::class,
             ]);
             if ($dbTmp !== null && file_exists($dbTmp)) {

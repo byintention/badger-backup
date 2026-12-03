@@ -64,6 +64,22 @@
     text-decoration: none;
 }
 
-a.submitdelete {
+a.badgerbackup-delete-schedule,
+a.badgerbackup-delete-backup,
+a.badgerbackup-delete-schedule:hover,
+a.badgerbackup-delete-backup:hover,
+a.badgerbackup-delete-schedule:active,
+a.badgerbackup-delete-backup:active,
+a.badgerbackup-delete-schedule:focus,
+a.badgerbackup-delete-backup:focus {
     color: #c00;
+}
+
+.badgerbackup-download-form {
+    display: inline;
+    margin: 0;
+}
+
+.badgerbackup-download-form .button-link {
+    vertical-align: baseline;
 }

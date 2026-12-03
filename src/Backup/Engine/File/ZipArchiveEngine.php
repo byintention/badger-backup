@@ -34,7 +34,6 @@ final class ZipArchiveEngine implements EngineInterface
 
         Logger::info('files.zip.start', [
             'output' => basename($outputPath),
-            'root' => Path::root(),
         ]);
 
         // Try to prevent timeouts on shared hosts. If the host disallows this, it will no-op.
@@ -117,11 +116,12 @@ final class ZipArchiveEngine implements EngineInterface
             $zip->close();
             $this->cleanup($outputPath);
 
-            error_log('BadgerBackup ZipArchiveEngine error: ' . $e->getMessage());
+            $message = Path::redactBackupDir($e->getMessage());
+            error_log('BadgerBackup ZipArchiveEngine error: ' . $message);
             Logger::error('files.zip.error', [
                 'output' => basename($outputPath),
                 'files' => $fileCount,
-                'error' => $e->getMessage(),
+                'error' => $message,
                 'class' => $e::class,
             ]);
 

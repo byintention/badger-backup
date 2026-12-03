@@ -34,7 +34,8 @@ final class Actions
     }
 
     /**
-     * "Run Now" button — fires an async request then redirects back.
+     * "Run Now" without JS — close the browser request, then run in this process.
+     * JS uses badgerbackup_run_async instead.
      */
     private function handleRun(): void
     {
@@ -55,19 +56,9 @@ final class Actions
             return;
         }
 
-        wp_remote_post(admin_url('admin-ajax.php'), [
-            'blocking'  => false,
-            'timeout'   => 0.01,
-            'sslverify' => false,
-            'body'      => [
-                'action'      => 'badgerbackup_run_async',
-                '_ajax_nonce' => wp_create_nonce('badgerbackup_run_async'),
-                'schedule_id' => $scheduleId,
-            ],
-            'cookies'   => $_COOKIE,
-        ]);
-
-        $this->redirect('Backup started.');
+        $this->finishBrowserThen(function () use ($schedule): void {
+            $schedule->run();
+        }, 'Backup started.');
     }
 
     /**
@@ -85,6 +76,12 @@ final class Actions
 
         if ($scheduleId === '') {
             wp_send_json_error(['message' => 'Missing schedule ID'], 400);
+        }
+
+        $schedule = (new ScheduleRegistry())->get($scheduleId);
+
+        if ($schedule === null) {
+            wp_send_json_error(['message' => 'Schedule not found'], 404);
         }
 
         Logger::info('run_async.received', [
@@ -131,11 +128,13 @@ final class Actions
             fastcgi_finish_request();
         }
 
-        $schedule = new Schedule($scheduleId);
         $result = $schedule->run();
 
         if ($result !== null) {
-            error_log("BadgerBackup: Backup complete for schedule {$scheduleId}: {$result}");
+            Logger::info('run_async.done', [
+                'schedule_id' => $scheduleId,
+                'file' => basename($result),
+            ]);
         }
 
         exit;
@@ -187,11 +186,7 @@ final class Actions
         $scheduleId = $this->requireScheduleId();
 
         $status = new \BackupBadger\Backup\Status($scheduleId);
-        $data = $status->read();
-
-        if ($data !== null && isset($data['pid']) && $data['pid'] > 0) {
-            posix_kill((int) $data['pid'], 15); // SIGTERM
-        }
+        $status->terminateBackupProcess();
 
         $status->clear();
         delete_transient('badgerbackup_running_' . $scheduleId);
@@ -201,9 +196,13 @@ final class Actions
 
     private function handleDownload(): void
     {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            wp_die('Invalid request method.', 'Download Error', ['response' => 405, 'back_link' => true]);
+        }
+
         $this->verifyRequest('badgerbackup_download_backup');
 
-        $filename = isset($_GET['file']) ? (string) wp_unslash($_GET['file']) : '';
+        $filename = isset($_POST['file']) ? (string) wp_unslash($_POST['file']) : '';
 
         $realPath = Path::validateBackupPath($filename);
 
@@ -213,28 +212,57 @@ final class Actions
 
         SimpleHistoryLog::logBackupDownload(basename($realPath), $realPath);
 
+        $this->streamBackupFile($realPath);
+    }
+
+    /**
+     * Stream a backup without buffering so large archives are not truncated
+     * (hosts often sit around a 512M PHP memory / FastCGI temp-file cap).
+     */
+    private function streamBackupFile(string $realPath): void
+    {
+        if (function_exists('ignore_user_abort')) {
+            ignore_user_abort(true);
+        }
+
+        set_time_limit(0);
+
+        if (function_exists('session_write_close')) {
+            session_write_close();
+        }
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        if (function_exists('apache_setenv')) {
+            @apache_setenv('no-gzip', '1');
+            @apache_setenv('no-brotli', '1');
+        }
+
+        @ini_set('zlib.output_compression', '0');
+        @ini_set('output_buffering', 'Off');
+        @ini_set('implicit_flush', '1');
+
         $mimeType = match (true) {
-            str_ends_with(strtolower($realPath), '.sql.gz') => 'application/gzip',
+            str_ends_with(strtolower($realPath), '.sql.gz') => 'application/octet-stream',
             str_ends_with(strtolower($realPath), '.sql') => 'application/sql',
             default => 'application/zip',
         };
         $safeFilename = str_replace(['"', "\r", "\n"], '', basename($realPath));
         $fileSize = filesize($realPath);
 
-        // Clear all output buffers so the file streams directly to the client
-        while (ob_get_level() > 0) {
-            ob_end_clean();
-        }
-
-        set_time_limit(0);
-
         nocache_headers();
         header('Content-Type: ' . $mimeType);
         header('Content-Disposition: attachment; filename="' . $safeFilename . '"');
-        header('Content-Length: ' . $fileSize);
-        header('Content-Transfer-Encoding: binary');
+        header('Content-Encoding: identity');
+        header('X-Accel-Buffering: no');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
 
-        // Stream in chunks to avoid memory exhaustion on large files
+        if (is_int($fileSize) && $fileSize > 0) {
+            header('Content-Length: ' . (string) $fileSize);
+        }
+
         $handle = fopen($realPath, 'rb');
 
         if ($handle === false) {
@@ -242,7 +270,18 @@ final class Actions
         }
 
         while (! feof($handle)) {
-            echo fread($handle, 8192);
+            $chunk = fread($handle, 1024 * 1024);
+
+            if ($chunk === false || $chunk === '') {
+                break;
+            }
+
+            echo $chunk;
+
+            if (ob_get_level() > 0) {
+                ob_flush();
+            }
+
             flush();
         }
 
@@ -327,7 +366,13 @@ final class Actions
 
         $scheduleId = $this->requireScheduleId();
 
-        $schedule = new Schedule($scheduleId);
+        $schedule = (new ScheduleRegistry())->get($scheduleId);
+
+        if ($schedule === null) {
+            $this->redirectWithError('Schedule not found.');
+            return;
+        }
+
         $schedule->delete();
 
         $this->redirect('Schedule deleted.');
@@ -371,7 +416,13 @@ final class Actions
             return;
         }
 
-        $schedule = new Schedule($scheduleId);
+        $schedule = (new ScheduleRegistry())->get($scheduleId);
+
+        if ($schedule === null) {
+            wp_send_json_error(['message' => 'Schedule not found.'], 404);
+            return;
+        }
+
         $schedule->delete();
 
         wp_send_json_success(['message' => 'Schedule deleted.']);
@@ -450,6 +501,49 @@ final class Actions
     {
         $url = add_query_arg('badgerbackup_notice', urlencode($message), $this->backUrl());
         wp_safe_redirect($url);
+        exit;
+    }
+
+    /**
+     * Send the browser away, then keep working in this PHP process.
+     * Avoids a second HTTP hop that forwarded auth cookies with TLS verify off.
+     *
+     * @param callable():void $then
+     */
+    private function finishBrowserThen(callable $then, string $message): void
+    {
+        $url = $this->backUrl();
+
+        if ($message !== '') {
+            $url = add_query_arg('badgerbackup_message', urlencode($message), $url);
+        }
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        if (function_exists('ignore_user_abort')) {
+            ignore_user_abort(true);
+        }
+
+        set_time_limit(0);
+
+        if (! headers_sent()) {
+            nocache_headers();
+            header('Location: ' . $url, true, 302);
+            header('Connection: close');
+            header('Content-Length: 0');
+        }
+
+        if (function_exists('flush')) {
+            flush();
+        }
+
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        }
+
+        $then();
         exit;
     }
 

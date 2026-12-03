@@ -139,7 +139,7 @@ final class Schedule
 
             if ($backup->warnings() !== []) {
                 foreach ($backup->warnings() as $warning) {
-                    error_log("BadgerBackup warning [{$this->id}]: {$warning}");
+                    error_log("BadgerBackup warning [{$this->id}]: " . Path::redactBackupDir($warning));
                 }
             }
 
@@ -147,7 +147,7 @@ final class Schedule
 
             return $result;
         } catch (\Throwable $e) {
-            error_log("BadgerBackup error [{$this->id}]: " . $e->getMessage());
+            error_log("BadgerBackup error [{$this->id}]: " . Path::redactBackupDir($e->getMessage()));
             return null;
         } finally {
             $status->clear();

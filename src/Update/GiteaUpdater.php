@@ -12,6 +12,8 @@ namespace BackupBadger\Update;
 final class GiteaUpdater
 {
     private const string TRANSIENT = 'badgerbackup_gitea_release';
+    /** @var list<string> */
+    private const array ALLOWED_DOWNLOAD_HOSTS = ['gitea.com'];
     private const int CACHE_TTL = 12 * HOUR_IN_SECONDS;
     private const int FAIL_TTL = 30 * MINUTE_IN_SECONDS;
     private const int HTTP_TIMEOUT = 3;
@@ -230,12 +232,37 @@ final class GiteaUpdater
                     }
 
                     if (isset($asset->browser_download_url) && is_string($asset->browser_download_url) && $asset->browser_download_url !== '') {
-                        return $asset->browser_download_url;
+                        $trusted = self::trustedDownloadUrl($asset->browser_download_url);
+
+                        if ($trusted !== '') {
+                            return $trusted;
+                        }
                     }
                 }
             }
         }
 
-        return is_string($release->zipball_url ?? null) ? $release->zipball_url : '';
+        return '';
+    }
+
+    /**
+     * Accept only HTTPS downloads from Gitea. No zipball fallback.
+     */
+    private static function trustedDownloadUrl(string $url): string
+    {
+        $parts = wp_parse_url($url);
+
+        if (! is_array($parts)) {
+            return '';
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+
+        if ($scheme !== 'https' || ! in_array($host, self::ALLOWED_DOWNLOAD_HOSTS, true)) {
+            return '';
+        }
+
+        return $url;
     }
 }

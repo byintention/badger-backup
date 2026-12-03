@@ -42,6 +42,7 @@ $currentExcludes = $schedule ? implode("\n", $schedule->excludeRules()) : '';
             <td>
                 <select name="frequency" id="badgerbackup-freq-<?php echo esc_attr($id); ?>">
                     <?php foreach (Frequency::cases() as $freq): ?>
+                        <?php if ($freq === Frequency::TwiceDaily) continue; ?>
                         <option value="<?php echo esc_attr($freq->value); ?>"
                                 <?php selected($freq->value, $currentFrequency->value); ?>>
                             <?php echo esc_html($freq->label()); ?>
