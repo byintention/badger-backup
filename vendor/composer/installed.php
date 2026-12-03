@@ -1,19 +1,19 @@
 <?php return array(
     'root' => array(
-        'name' => 'backupbadger/backupbadger',
-        'pretty_version' => '1.0.0+no-version-set',
-        'version' => '1.0.0.0',
-        'reference' => null,
+        'name' => 'badgerbackup/badgerbackup',
+        'pretty_version' => 'dev-main',
+        'version' => 'dev-main',
+        'reference' => 'adc4848e2ac67735737f62ca055c6a74a5c4c7eb',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
-        'dev' => true,
+        'dev' => false,
     ),
     'versions' => array(
-        'backupbadger/backupbadger' => array(
-            'pretty_version' => '1.0.0+no-version-set',
-            'version' => '1.0.0.0',
-            'reference' => null,
+        'badgerbackup/badgerbackup' => array(
+            'pretty_version' => 'dev-main',
+            'version' => 'dev-main',
+            'reference' => 'adc4848e2ac67735737f62ca055c6a74a5c4c7eb',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

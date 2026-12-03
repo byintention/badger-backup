@@ -35,6 +35,7 @@ WordPress plugin for scheduled and manual file + database backups.
 - Admin and AJAX handlers: `current_user_can('manage_options')` then a `badgerbackup_*` nonce
 - Do not put raw system paths, DB credentials, or engine stderr into admin notices
 - After changing admin/AJAX, download/delete, storage paths, or MainWP: follow `.cursor/skills/plugin-security/SKILL.md`. Do not treat `.cursor/security-audit.md` as current (option names and engines there are stale).
+- Tests: `composer test` (or `./run-tests.sh`) against the Local site that contains the plugin. See `TESTING.md`.
 - After each completed task, append two lines to `docs/changelog.md` (create the file if missing):
 
 ```

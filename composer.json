@@ -12,6 +12,15 @@
             "BackupBadger\\": "src/"
         }
     },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6",
+        "wp-phpunit/wp-phpunit": "^6.7",
+        "yoast/phpunit-polyfills": "^1.0"
+    },
+    "scripts": {
+        "test": "bash run-tests.sh",
+        "test-install": "bash run-tests.sh --install-only"
+    },
     "config": {
         "optimize-autoloader": true,
         "sort-packages": true

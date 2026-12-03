@@ -27,3 +27,17 @@ Desktop.ini
 
 # Node (if added later)
 node_modules/
+
+# PHPUnit. Production vendor/ (mysqldump-php) stays tracked.
+vendor/bin/
+vendor/doctrine/
+vendor/myclabs/
+vendor/nikic/
+vendor/phar-io/
+vendor/phpunit/
+vendor/sebastian/
+vendor/theseer/
+vendor/wp-phpunit/
+vendor/yoast/
+.phpunit.cache/
+.phpunit.result.cache
