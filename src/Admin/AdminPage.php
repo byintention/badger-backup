@@ -6,6 +6,7 @@ namespace BackupBadger\Admin;
 
 use BackupBadger\Requirements;
 use BackupBadger\Schedule\ScheduleRegistry;
+use BackupBadger\Storage\DownloadLink;
 use BackupBadger\Storage\Path;
 
 final class AdminPage
@@ -88,6 +89,8 @@ final class AdminPage
         if (! current_user_can(self::CAPABILITY)) {
             wp_die('You do not have permission to access this page.');
         }
+
+        DownloadLink::cleanup();
 
         $registry = new ScheduleRegistry();
         $schedules = $registry->all();

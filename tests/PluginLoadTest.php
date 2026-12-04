@@ -10,7 +10,7 @@ final class PluginLoadTest extends WP_UnitTestCase
     public function test_plugin_booted(): void
     {
         $this->assertTrue(class_exists(BackupBadger\Plugin::class));
-        $this->assertSame('0.5.0', BADGERBACKUP_VERSION);
-        $this->assertSame('0.5.0', get_option('badgerbackup_version'));
+        $this->assertSame('0.5.1', BADGERBACKUP_VERSION);
+        $this->assertSame('0.5.1', get_option('badgerbackup_version'));
     }
 }

@@ -138,11 +138,11 @@ Every state-changing handler checks `manage_options` and a `badgerbackup_*` nonc
 | Run now (JS) | AJAX `badgerbackup_run_async` | Same pattern: JSON `started: true`, close the request, then `Schedule::run()` |
 | Progress | Heartbeat `badgerbackup_schedule_id`, and AJAX `badgerbackup_get_schedule_status` | Reads the status file. The poll also returns fresh backups-table HTML |
 | Cancel | `admin-post` `badgerbackup_cancel` | SIGTERM + clear status and lock |
-| Download | POST `admin-post` `badgerbackup_download` | Streams the file in 1 MiB chunks with output compression off |
+| Download | POST `admin-post` `badgerbackup_download` | Publishes a two-hour hardlink and lets the web server send the file. LiteSpeed uses `X-LiteSpeed-Location`. Other servers receive a 303 to that link. PHP streams the file only when a link cannot be published |
 | Delete backup | `admin-post` or AJAX | `Path::secureDelete()` |
 | Save / delete schedule | `admin-post` or AJAX (delete) | Writes the option and reschedules cron, or unschedules and deletes the option |
 
-The script in `assets/badgerbackup.js` intercepts the Run form, posts `badgerbackup_run_async`, then polls `badgerbackup_get_schedule_status` every two seconds until `running` is false. Heartbeat is switched to the fast interval while a run is in progress. Downloads stay a real form POST so the browser can save the stream.
+The script in `assets/badgerbackup.js` intercepts the Run form, posts `badgerbackup_run_async`, then polls `badgerbackup_get_schedule_status` every two seconds until `running` is false. Heartbeat is switched to the fast interval while a run is in progress. Downloads stay a real form POST, targeted at a hidden frame so the tools page stays put. The handler writes a hardlink at `uploads/badgerbackup-dl/{token}/{filename}` (mode 0644 for those two hours; the backup directory stays 0750). Cleanup restores mode 0640 and unlinks the public name. Deleting a backup revokes its public names first so a hardlink cannot keep the inode alive.
 
 `NextBackupSummary` prints the next run time and a rough size estimate. The estimate is cached for one hour in `badgerbackup_est_{id}` and cleared when the schedule is saved.
 

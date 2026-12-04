@@ -9,6 +9,7 @@ use BackupBadger\Backup\Backup;
 use BackupBadger\Backup\BackupType;
 use BackupBadger\Backup\Excludes;
 use BackupBadger\Backup\Status;
+use BackupBadger\Storage\DownloadLink;
 use BackupBadger\Storage\Path;
 
 final class Schedule
@@ -131,6 +132,7 @@ final class Schedule
         });
 
         Path::cleanupTempFiles();
+        DownloadLink::cleanup();
 
         try {
             $excludes = Excludes::withDefaults($this->excludeRules);

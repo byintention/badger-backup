@@ -48,6 +48,7 @@ class ComposerStaticInit7f5310877824968b19a4907fd3c5568d
         'BackupBadger\\Schedule\\Frequency' => __DIR__ . '/../..' . '/src/Schedule/Frequency.php',
         'BackupBadger\\Schedule\\Schedule' => __DIR__ . '/../..' . '/src/Schedule/Schedule.php',
         'BackupBadger\\Schedule\\ScheduleRegistry' => __DIR__ . '/../..' . '/src/Schedule/ScheduleRegistry.php',
+        'BackupBadger\\Storage\\DownloadLink' => __DIR__ . '/../..' . '/src/Storage/DownloadLink.php',
         'BackupBadger\\Storage\\Path' => __DIR__ . '/../..' . '/src/Storage/Path.php',
         'BackupBadger\\Update\\GithubUpdater' => __DIR__ . '/../..' . '/src/Update/GithubUpdater.php',
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',

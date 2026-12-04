@@ -278,6 +278,8 @@ final class Path
             return false;
         }
 
+        DownloadLink::revoke($realFile);
+
         $size = filesize($realFile);
 
         if ($size > 0) {

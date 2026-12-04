@@ -1,4 +1,10 @@
 2026-12-04
+Release 0.5.1.
+
+2026-12-04
+Serve large backup downloads as static files so LiteSpeed does not answer with 413.
+
+2026-12-04
 Pointed update URLs at github.com/byintention/badger-backup.
 
 2026-12-04

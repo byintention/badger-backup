@@ -63,3 +63,4 @@ $wpdb->query(
 
 // Remove backup directory and all files
 BackupBadger\Storage\Path::removeBackupDir();
+BackupBadger\Storage\DownloadLink::removeAll();

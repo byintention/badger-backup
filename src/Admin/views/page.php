@@ -204,4 +204,6 @@ defined('ABSPATH') || exit;
             </tbody>
         </table>
     <?php endif; ?>
+
+    <iframe name="badgerbackup-download-frame" title="Backup download" hidden></iframe>
 </div>

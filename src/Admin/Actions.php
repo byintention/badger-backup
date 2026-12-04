@@ -10,6 +10,7 @@ use BackupBadger\Log\Logger;
 use BackupBadger\Schedule\Frequency;
 use BackupBadger\Schedule\Schedule;
 use BackupBadger\Schedule\ScheduleRegistry;
+use BackupBadger\Storage\DownloadLink;
 use BackupBadger\Storage\Path;
 
 final class Actions
@@ -212,12 +213,61 @@ final class Actions
 
         SimpleHistoryLog::logBackupDownload(basename($realPath), $realPath);
 
+        $url = DownloadLink::issue($realPath);
+
+        if ($url !== null && $this->handOffDownload($url, $realPath)) {
+            return;
+        }
+
+        if ($url !== null) {
+            DownloadLink::revoke($realPath);
+        }
+
         $this->streamBackupFile($realPath);
+    }
+
+    /**
+     * Ask the web server to send the published file. LiteSpeed otherwise rejects
+     * a large PHP body with 413 Request Entity Too Large.
+     */
+    private function handOffDownload(string $url, string $realPath): bool
+    {
+        $uri = DownloadLink::internalUri($url);
+
+        if ($uri === null) {
+            return false;
+        }
+
+        if (DownloadLink::prefersInternalRedirect()) {
+            $this->discardOutputBuffers();
+            nocache_headers();
+
+            $safeFilename = str_replace(['"', "\r", "\n"], '', basename($realPath));
+            header('Content-Type: application/octet-stream');
+            header('Content-Disposition: attachment; filename="' . $safeFilename . '"');
+            header('X-LiteSpeed-Location: ' . $uri);
+            header('X-Accel-Buffering: no');
+            exit;
+        }
+
+        if (wp_validate_redirect($url, '') !== $url) {
+            return false;
+        }
+
+        $this->discardOutputBuffers();
+        nocache_headers();
+
+        if (! wp_safe_redirect($url, 303)) {
+            return false;
+        }
+
+        exit;
     }
 
     /**
      * Stream a backup without buffering so large archives are not truncated
      * (hosts often sit around a 512M PHP memory / FastCGI temp-file cap).
+     * Used when a static handoff cannot be published.
      */
     private function streamBackupFile(string $realPath): void
     {
@@ -231,9 +281,7 @@ final class Actions
             session_write_close();
         }
 
-        while (ob_get_level() > 0) {
-            ob_end_clean();
-        }
+        $this->discardOutputBuffers();
 
         if (function_exists('apache_setenv')) {
             @apache_setenv('no-gzip', '1');
@@ -287,6 +335,13 @@ final class Actions
 
         fclose($handle);
         exit;
+    }
+
+    private function discardOutputBuffers(): void
+    {
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
     }
 
     private function handleDeleteBackup(): void

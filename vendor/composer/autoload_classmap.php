@@ -25,6 +25,7 @@ return array(
     'BackupBadger\\Schedule\\Frequency' => $baseDir . '/src/Schedule/Frequency.php',
     'BackupBadger\\Schedule\\Schedule' => $baseDir . '/src/Schedule/Schedule.php',
     'BackupBadger\\Schedule\\ScheduleRegistry' => $baseDir . '/src/Schedule/ScheduleRegistry.php',
+    'BackupBadger\\Storage\\DownloadLink' => $baseDir . '/src/Storage/DownloadLink.php',
     'BackupBadger\\Storage\\Path' => $baseDir . '/src/Storage/Path.php',
     'BackupBadger\\Update\\GithubUpdater' => $baseDir . '/src/Update/GithubUpdater.php',
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
