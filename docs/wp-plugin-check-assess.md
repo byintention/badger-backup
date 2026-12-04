@@ -1,14 +1,14 @@
 # Plugin Check assessment
 
-Report generated 2026-11-27 15:58:36 against BadgerBackup. Plugin Check applies the WordPress.org directory ruleset and reports violations as errors. BadgerBackup ships from Gitea and writes large backup files under `wp-content`, so most of these findings are policy or the wrong tool for this code. They do not describe bugs.
+Report generated 2026-11-27 15:58:36 against BadgerBackup. Plugin Check applies the WordPress.org directory ruleset and reports violations as errors. BadgerBackup ships from GitHub and writes large backup files under `wp-content`, so most of these findings are policy or the wrong tool for this code. They do not describe bugs.
 
-The main plugin file already declares `License: GPL-2.0-or-later` and `Version: 0.4.0`. There is no `readme.txt`.
+The main plugin file already declares `License: GPL-2.0-or-later` and `Version: 0.5.0`. There is no `readme.txt`.
 
 ## Worth fixing only for a WordPress.org submission
 
-**Custom updater.** `GiteaUpdater` hooks `site_transient_update_plugins`. WordPress.org forbids that because updates must come from the directory. For a Gitea release feed it is the right mechanism. Remove it only for an .org build.
+**Custom updater.** `GithubUpdater` hooks `site_transient_update_plugins`. WordPress.org forbids that because updates must come from the directory. For a GitHub release feed it is the right mechanism. Remove it only for an .org build.
 
-**`README.md` headers.** “Tested up to”, “License”, and “Stable Tag” are `readme.txt` headers. Plugin Check does not read a Markdown README. Irrelevant unless you add a `readme.txt` whose Stable Tag is `0.4.0`.
+**`README.md` headers.** “Tested up to”, “License”, and “Stable Tag” are `readme.txt` headers. Plugin Check does not read a Markdown README. Irrelevant unless you add a `readme.txt` whose Stable Tag is `0.5.0`.
 
 **`parse_url()` in `Backup.php`.** `wp_parse_url()` is the WordPress equivalent. On PHP 8.3 the old cross-version bugs do not apply, and the host is then stripped to `[A-Za-z0-9_-]`. Style only.
 

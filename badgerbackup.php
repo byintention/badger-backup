@@ -2,7 +2,9 @@
 /**
  * Plugin Name: BadgerBackup
  * Description: Scheduled and manual backups of your WordPress files and database.
- * Version: 0.4.0
+ * Plugin URI: https://github.com/byintention/badger-backup
+ * Update URI: https://github.com/byintention/badger-backup
+ * Version: 0.5.0
  * Requires PHP: 8.3
  * Requires at least: 6.4
  * Author: Nick Hayward
@@ -16,14 +18,14 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-define('BADGERBACKUP_VERSION', '0.4.0');
+define('BADGERBACKUP_VERSION', '0.5.0');
 define('BADGERBACKUP_FILE', __FILE__);
 define('BADGERBACKUP_DIR', __DIR__);
 define('BADGERBACKUP_BASENAME', plugin_basename(__FILE__));
 
-define('BADGERBACKUP_GITEA_REPO', 'byintention/BadgerBackup');
-define('BADGERBACKUP_GITEA_API_LATEST_RELEASE', 'https://gitea.com/api/v1/repos/' . BADGERBACKUP_GITEA_REPO . '/releases/latest');
-define('BADGERBACKUP_GITEA_RELEASES_LATEST', 'https://gitea.com/' . BADGERBACKUP_GITEA_REPO . '/releases/latest');
+define('BADGERBACKUP_GITHUB_API_LATEST_RELEASE', 'https://api.github.com/repos/byintention/badger-backup/releases/latest');
+define('BADGERBACKUP_GITHUB_ASSET_PREFIX', 'https://github.com/byintention/badger-backup/releases/download/');
+define('BADGERBACKUP_GITHUB_RELEASES_LATEST', 'https://github.com/byintention/badger-backup/releases/latest');
 
 $autoloader = __DIR__ . '/vendor/autoload.php';
 
@@ -48,7 +50,7 @@ if (! BackupBadger\Requirements::meetsMinimumVersions()) {
     return;
 }
 
-BackupBadger\Update\GiteaUpdater::register();
+BackupBadger\Update\GithubUpdater::register();
 
 register_activation_hook(__FILE__, static function (): void {
     if (! BackupBadger\Requirements::meetsMinimumVersions()) {

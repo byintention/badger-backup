@@ -36,6 +36,9 @@ WordPress plugin for scheduled and manual file + database backups.
 - Do not put raw system paths, DB credentials, or engine stderr into admin notices
 - After changing admin/AJAX, download/delete, storage paths, or MainWP: follow `.cursor/skills/plugin-security/SKILL.md`. Do not treat `.cursor/security-audit.md` as current (option names and engines there are stale).
 - Tests: `composer test` (or `./run-tests.sh`) against the Local site that contains the plugin. See `TESTING.md`.
+- Version lives in two places in `badgerbackup.php`: the `Version:` header and `BADGERBACKUP_VERSION`. Keep them in sync before tagging.
+- Tags `v*` trigger `.github/workflows/release.yml`, which publishes `badgerbackup.zip` on GitHub. The tag without `v` must match both version strings.
+- The in-plugin updater installs that asset from `api.github.com`. It does not install a source archive.
 - After each completed task, append two lines to `docs/changelog.md` (create the file if missing):
 
 ```

@@ -106,7 +106,7 @@ New top-level folder, e.g. `badgerbackup-mainwp/`:
 - `src/Status/HealthRules.php` — green / amber / red from `latest_backup_at` vs schedule `frequency` (plan: ~1.25× / 2× window); **grey** when fetch failed or payload missing.
 - `src/Admin/DashboardWidget.php` + `src/Admin/AdminPage.php` + `views/*.php` — UI; escape all output.
 - `src/Admin/Ajax.php` — optional bulk refresh with **staggered** requests to avoid throttling.
-- Optional: `src/Update/GiteaUpdater.php` — mirror pattern from BadgerBackup `badgerbackup.php` if you ship updates from Gitea (parameterise repo URL / slug).
+- Optional: `src/Update/GithubUpdater.php` — mirror pattern from BadgerBackup `badgerbackup.php` if you ship updates from GitHub (parameterise repo URL / slug).
 
 ---
 

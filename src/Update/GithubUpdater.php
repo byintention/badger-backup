@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace BackupBadger\Update;
 
 /**
- * Gitea release checker with transient caching and admin-page scoping.
+ * GitHub release checker with transient caching and admin-page scoping.
  *
- * Avoids blocking wp-admin on every screen load (mirrors wp-carehub approach).
+ * Avoids blocking wp-admin on every screen load. Installs badgerbackup.zip only.
  */
-final class GiteaUpdater
+final class GithubUpdater
 {
-    private const string TRANSIENT = 'badgerbackup_gitea_release';
-    /** @var list<string> */
-    private const array ALLOWED_DOWNLOAD_HOSTS = ['gitea.com'];
+    private const string TRANSIENT = 'badgerbackup_github_release';
+    private const string ASSET_NAME = 'badgerbackup.zip';
     private const int CACHE_TTL = 12 * HOUR_IN_SECONDS;
     private const int FAIL_TTL = 30 * MINUTE_IN_SECONDS;
     private const int HTTP_TIMEOUT = 3;
@@ -40,10 +39,6 @@ final class GiteaUpdater
             return $transient;
         }
 
-        if (isset($transient->response[$pluginSlug]) || isset($transient->no_update[$pluginSlug])) {
-            return $transient;
-        }
-
         $release = self::getCachedRelease();
 
         if ($release === null) {
@@ -58,6 +53,14 @@ final class GiteaUpdater
         }
 
         $pluginData = get_plugin_data(BADGERBACKUP_FILE);
+
+        if (isset($transient->response[$pluginSlug])) {
+            unset($transient->response[$pluginSlug]);
+        }
+
+        if (isset($transient->no_update[$pluginSlug])) {
+            unset($transient->no_update[$pluginSlug]);
+        }
 
         if (version_compare($current, $remote, '<') && $release->download_url !== '') {
             $transient->response[$pluginSlug] = (object) [
@@ -110,6 +113,7 @@ final class GiteaUpdater
         }
 
         $pluginData = get_plugin_data(BADGERBACKUP_FILE);
+        $releases = 'https://github.com/byintention/badger-backup/releases';
 
         return (object) [
             'name'           => (string) ($pluginData['Name'] ?? 'BadgerBackup'),
@@ -120,8 +124,9 @@ final class GiteaUpdater
             'last_updated'   => gmdate('Y-m-d H:i:s'),
             'sections'       => [
                 'description' => (string) ($pluginData['Description'] ?? ''),
+                'changelog'   => '<p><a href="' . esc_url($releases) . '">View releases</a></p>',
             ],
-            'download_link'  => BADGERBACKUP_GITEA_RELEASES_LATEST,
+            'download_link'  => BADGERBACKUP_GITHUB_RELEASES_LATEST,
             'requires'       => (string) ($pluginData['RequiresWP'] ?? '6.4'),
             'requires_php'   => (string) ($pluginData['RequiresPHP'] ?? '8.3'),
             'tested'         => get_bloginfo('version'),
@@ -172,8 +177,11 @@ final class GiteaUpdater
 
     private static function fetchAndCacheRelease(): ?object
     {
-        $response = wp_remote_get(BADGERBACKUP_GITEA_API_LATEST_RELEASE, [
-            'headers'     => ['Accept' => 'application/json'],
+        $response = wp_remote_get(BADGERBACKUP_GITHUB_API_LATEST_RELEASE, [
+            'headers'     => [
+                'Accept'     => 'application/vnd.github+json',
+                'User-Agent' => 'BadgerBackup/' . BADGERBACKUP_VERSION,
+            ],
             'timeout'     => self::HTTP_TIMEOUT,
             'redirection' => 2,
         ]);
@@ -185,25 +193,17 @@ final class GiteaUpdater
         }
 
         $release = json_decode((string) wp_remote_retrieve_body($response));
+        $downloadUrl = is_object($release) ? self::resolveDownloadUrl($release) : '';
 
-        if (! is_object($release) || empty($release->tag_name)) {
-            set_site_transient(self::TRANSIENT, (object) ['error' => true], self::FAIL_TTL);
-
-            return null;
-        }
-
-        $remote = ltrim((string) $release->tag_name, 'v');
-        $downloadUrl = self::resolveDownloadUrl($release, $remote);
-
-        if ($downloadUrl === '') {
+        if (! is_object($release) || empty($release->tag_name) || $downloadUrl === '') {
             set_site_transient(self::TRANSIENT, (object) ['error' => true], self::FAIL_TTL);
 
             return null;
         }
 
         $cached = (object) [
-            'tag_name'      => (string) $release->tag_name,
-            'download_url'  => $downloadUrl,
+            'tag_name'     => (string) $release->tag_name,
+            'download_url' => $downloadUrl,
         ];
 
         set_site_transient(self::TRANSIENT, $cached, self::CACHE_TTL);
@@ -211,58 +211,31 @@ final class GiteaUpdater
         return $cached;
     }
 
-    private static function resolveDownloadUrl(object $release, string $remoteVersion): string
+    /**
+     * Download URL for the badgerbackup.zip asset, or an empty string.
+     * Source archives are ignored.
+     */
+    private static function resolveDownloadUrl(object $release): string
     {
-        $expectedNames = [
-            'BadgerBackup-' . $remoteVersion . '.zip',
-            'badgerbackup-' . $remoteVersion . '.zip',
-            'badgerbackup-v' . $remoteVersion . '.zip',
-            'BadgerBackup-v' . $remoteVersion . '.zip',
-        ];
+        if (! isset($release->assets) || ! is_array($release->assets)) {
+            return '';
+        }
 
-        if (isset($release->assets) && is_array($release->assets)) {
-            foreach ($expectedNames as $expected) {
-                foreach ($release->assets as $asset) {
-                    if (! is_object($asset) || empty($asset->name)) {
-                        continue;
-                    }
-
-                    if ((string) $asset->name !== $expected) {
-                        continue;
-                    }
-
-                    if (isset($asset->browser_download_url) && is_string($asset->browser_download_url) && $asset->browser_download_url !== '') {
-                        $trusted = self::trustedDownloadUrl($asset->browser_download_url);
-
-                        if ($trusted !== '') {
-                            return $trusted;
-                        }
-                    }
-                }
+        foreach ($release->assets as $asset) {
+            if (! is_object($asset)) {
+                continue;
             }
+
+            $name = (string) ($asset->name ?? '');
+            $url = (string) ($asset->browser_download_url ?? '');
+
+            if ($name !== self::ASSET_NAME || ! str_starts_with($url, BADGERBACKUP_GITHUB_ASSET_PREFIX)) {
+                continue;
+            }
+
+            return $url;
         }
 
         return '';
-    }
-
-    /**
-     * Accept only HTTPS downloads from Gitea. No zipball fallback.
-     */
-    private static function trustedDownloadUrl(string $url): string
-    {
-        $parts = wp_parse_url($url);
-
-        if (! is_array($parts)) {
-            return '';
-        }
-
-        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
-        $host = strtolower((string) ($parts['host'] ?? ''));
-
-        if ($scheme !== 'https' || ! in_array($host, self::ALLOWED_DOWNLOAD_HOSTS, true)) {
-            return '';
-        }
-
-        return $url;
     }
 }

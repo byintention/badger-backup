@@ -6,7 +6,7 @@ PHP **8.3+** and WordPress **6.4+** are required. The product slug is `badgerbac
 
 ## Boot
 
-`badgerbackup.php` defines `BADGERBACKUP_VERSION`, `BADGERBACKUP_FILE`, `BADGERBACKUP_DIR`, and the Gitea release URLs, then loads `vendor/autoload.php`. If Composer dependencies are missing, or PHP/WordPress are below the minimum, it prints an admin notice and stops. Activation that fails the version check deactivates the plugin.
+`badgerbackup.php` defines `BADGERBACKUP_VERSION`, `BADGERBACKUP_FILE`, `BADGERBACKUP_DIR`, and the GitHub release URLs, then loads `vendor/autoload.php`. If Composer dependencies are missing, or PHP/WordPress are below the minimum, it prints an admin notice and stops. Activation that fails the version check deactivates the plugin.
 
 `Plugin::boot()` then:
 
@@ -29,7 +29,7 @@ Activation creates the backup directory and writes its protections. Deactivation
 | Engines | `PdoDumpEngine`, `ZipArchiveEngine` | Database dump and zip. Both implement `EngineInterface` |
 | Storage | `Path` | Secret directory, listing, download validation, secure delete |
 | Admin | `AdminPage`, `Actions`, `NextBackupSummary`, `src/Admin/views/` | Tools page, form and AJAX handlers |
-| Integrations | `MainWPHook`, `SimpleHistoryLog`, `GiteaUpdater`, `Logger` | Status payload, download audit, updates, debug log |
+| Integrations | `MainWPHook`, `SimpleHistoryLog`, `GithubUpdater`, `Logger` | Status payload, download audit, updates, debug log |
 
 Admin UI script and styles are vanilla assets in `assets/`. Database dumps use `druidfi/mysqldump-php`.
 
@@ -162,7 +162,7 @@ The child does not start or delete backups over this channel. The dashboard comp
 
 **Simple History.** A successful download fires `simple_history_log` with the message `User downloaded backup file {backup_filename}` and context `action_type`, filename, user id, size, and `backup_type` (`database` for `.sql` / `.sql.gz`, otherwise `files`). The message contains the word “backup” so WP CareHub’s backup query can see the row. The action is a no-op when Simple History is not active.
 
-**Updates.** `GiteaUpdater` filters `site_transient_update_plugins` and `plugins_api`. It reads the latest release from `https://gitea.com/api/v1/repos/byintention/BadgerBackup/releases/latest`, caches it for 12 hours (`badgerbackup_gitea_release`; 30 minutes after a failure), and only accepts a package URL on `gitea.com`.
+**Updates.** `GithubUpdater` filters `site_transient_update_plugins` and `plugins_api`. It reads the latest release from `https://api.github.com/repos/byintention/badger-backup/releases/latest`, caches it for 12 hours (`badgerbackup_github_release`; 30 minutes after a failure), and installs only an asset named `badgerbackup.zip` whose URL starts with `https://github.com/byintention/badger-backup/releases/download/`. Tags matching `v*` build that zip in `.github/workflows/release.yml`. The build fails when the tag does not match both version strings in `badgerbackup.php`.
 
 **Debug log.** `Logger` writes JSON lines to the PHP error log only when `BADGERBACKUP_DEBUG` is defined and true. Normal failures still use `error_log()` from the schedule and the engines.
 
@@ -176,7 +176,7 @@ The child does not start or delete backups over this channel. The dashboard comp
 | `badgerbackup_legacy_backupbadger_purged` | One-time migration flag |
 | `badgerbackup_running_{id}` | In-progress lock |
 | `badgerbackup_est_{id}` | Next-backup size estimate |
-| `badgerbackup_gitea_release` | Cached Gitea release |
+| `badgerbackup_github_release` | Cached GitHub release |
 
 `uninstall.php` (only when `WP_UNINSTALL_PLUGIN` is set) deletes schedule options, clears `badgerbackup_schedule_hook`, deletes the options above plus leftover `backupbadger_*` keys, deletes `badgerbackup_` and `backupbadger_` transients, and removes the backup directory and its files. Deactivation does not delete backups.
 

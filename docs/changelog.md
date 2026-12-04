@@ -1,3 +1,15 @@
+2026-12-04
+Pointed update URLs at github.com/byintention/badger-backup.
+
+2026-12-04
+Documented GitHub releases in the README and how tags publish badgerbackup.zip.
+
+2026-12-03
+Release tags build badgerbackup.zip on GitHub and drop the Gitea workflow.
+
+2026-12-03
+Updater installs badgerbackup.zip from GitHub releases. Version 0.5.0.
+
 2026-12-03
 Added a Local-site PHPUnit runner. composer test uses this site's MySQL socket and PHP.
 

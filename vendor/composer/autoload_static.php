@@ -49,7 +49,7 @@ class ComposerStaticInit7f5310877824968b19a4907fd3c5568d
         'BackupBadger\\Schedule\\Schedule' => __DIR__ . '/../..' . '/src/Schedule/Schedule.php',
         'BackupBadger\\Schedule\\ScheduleRegistry' => __DIR__ . '/../..' . '/src/Schedule/ScheduleRegistry.php',
         'BackupBadger\\Storage\\Path' => __DIR__ . '/../..' . '/src/Storage/Path.php',
-        'BackupBadger\\Update\\GiteaUpdater' => __DIR__ . '/../..' . '/src/Update/GiteaUpdater.php',
+        'BackupBadger\\Update\\GithubUpdater' => __DIR__ . '/../..' . '/src/Update/GithubUpdater.php',
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
         'Druidfi\\Mysqldump\\Compress\\CompressBzip2' => __DIR__ . '/..' . '/druidfi/mysqldump-php/src/Compress/CompressBzip2.php',
         'Druidfi\\Mysqldump\\Compress\\CompressGzip' => __DIR__ . '/..' . '/druidfi/mysqldump-php/src/Compress/CompressGzip.php',

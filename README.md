@@ -6,6 +6,8 @@ Allows exclusion of folders to reduce backup size.
 
 Logs backup downloads to Simple History plugin in format compatible with WP CareHub.
 
+Updates are offered in wp-admin from the [GitHub releases](https://github.com/byintention/badger-backup/releases). WordPress installs `badgerbackup.zip` from the latest release.
+
 Database dumps are gzip-compressed (`.sql.gz`) when zlib is available. Complete backups store the gzip SQL inside the `.zip` archive.
 
 ## Restoring backups

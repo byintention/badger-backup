@@ -26,7 +26,7 @@ return array(
     'BackupBadger\\Schedule\\Schedule' => $baseDir . '/src/Schedule/Schedule.php',
     'BackupBadger\\Schedule\\ScheduleRegistry' => $baseDir . '/src/Schedule/ScheduleRegistry.php',
     'BackupBadger\\Storage\\Path' => $baseDir . '/src/Storage/Path.php',
-    'BackupBadger\\Update\\GiteaUpdater' => $baseDir . '/src/Update/GiteaUpdater.php',
+    'BackupBadger\\Update\\GithubUpdater' => $baseDir . '/src/Update/GithubUpdater.php',
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
     'Druidfi\\Mysqldump\\Compress\\CompressBzip2' => $vendorDir . '/druidfi/mysqldump-php/src/Compress/CompressBzip2.php',
     'Druidfi\\Mysqldump\\Compress\\CompressGzip' => $vendorDir . '/druidfi/mysqldump-php/src/Compress/CompressGzip.php',

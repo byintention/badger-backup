@@ -1,0 +1,75 @@
+name: Create Release Archive
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check tag matches plugin version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          HEADER=$(sed -n 's/^[*[:space:]]*Version:[[:space:]]*//p' badgerbackup.php | head -n 1 | tr -d '[:space:]')
+          CONST=$(sed -n "s/.*define([[:space:]]*'BADGERBACKUP_VERSION',[[:space:]]*'\([^']*\)').*/\1/p" badgerbackup.php | head -n 1)
+          echo "tag=$TAG header=$HEADER constant=$CONST"
+          if [ -z "$HEADER" ] || [ -z "$CONST" ] || [ "$TAG" != "$HEADER" ] || [ "$TAG" != "$CONST" ]; then
+            echo "Tag v$TAG does not match the Version header and BADGERBACKUP_VERSION."
+            exit 1
+          fi
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer
+
+      - name: Install production dependencies
+        run: composer install --no-dev --optimize-autoloader --no-interaction
+
+      - name: Create plugin zip
+        run: |
+          staging=$(mktemp -d)
+          mkdir -p "$staging/badgerbackup"
+          rsync -a --exclude='.git*' \
+                    --exclude='.github' \
+                    --exclude='.gitea' \
+                    --exclude='.cursor' \
+                    --exclude='.vscode' \
+                    --exclude='.idea' \
+                    --exclude='node_modules' \
+                    --exclude='*.zip' \
+                    --exclude='.DS_Store' \
+                    --exclude='tests' \
+                    --exclude='bin' \
+                    --exclude='docs' \
+                    --exclude='.phpunit.cache' \
+                    --exclude='.phpunit.result.cache' \
+                    --exclude='phpunit.xml.dist' \
+                    --exclude='composer.json' \
+                    --exclude='composer.lock' \
+                    --exclude='*.sh' \
+                    --exclude='TESTING.md' \
+                    ./ "$staging/badgerbackup/"
+          test -f "$staging/badgerbackup/badgerbackup.php"
+          test -f "$staging/badgerbackup/vendor/autoload.php"
+          test -f "$staging/badgerbackup/vendor/druidfi/mysqldump-php/src/Mysqldump.php"
+          test ! -d "$staging/badgerbackup/badgerbackup"
+          test ! -d "$staging/badgerbackup/tests"
+          test ! -f "$staging/badgerbackup/composer.json"
+          ( cd "$staging" && zip -r "$GITHUB_WORKSPACE/badgerbackup.zip" badgerbackup )
+
+      - name: Publish release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: badgerbackup.zip
