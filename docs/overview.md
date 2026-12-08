@@ -138,7 +138,7 @@ Every state-changing handler checks `manage_options` and a `badgerbackup_*` nonc
 | Run now (JS) | AJAX `badgerbackup_run_async` | Same pattern: JSON `started: true`, close the request, then `Schedule::run()` |
 | Progress | Heartbeat `badgerbackup_schedule_id`, and AJAX `badgerbackup_get_schedule_status` | Reads the status file. The poll also returns fresh backups-table HTML |
 | Cancel | `admin-post` `badgerbackup_cancel` | SIGTERM + clear status and lock |
-| Download | POST `admin-post` `badgerbackup_download` | Publishes a two-hour hardlink and lets the web server send the file. LiteSpeed uses `X-LiteSpeed-Location`. Other servers receive a 303 to that link. PHP streams the file only when a link cannot be published |
+| Download | POST `admin-post` `badgerbackup_download` | Publishes a two-hour hardlink and redirects the browser to it, so the saved file keeps the archive name. PHP streams the file only when a link cannot be published |
 | Delete backup | `admin-post` or AJAX | `Path::secureDelete()` |
 | Save / delete schedule | `admin-post` or AJAX (delete) | Writes the option and reschedules cron, or unschedules and deletes the option |
 

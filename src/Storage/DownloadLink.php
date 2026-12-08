@@ -167,19 +167,8 @@ final class DownloadLink
         @rmdir($root);
     }
 
-    public static function prefersInternalRedirect(): bool
-    {
-        $software = strtolower((string) ($_SERVER['SERVER_SOFTWARE'] ?? ''));
-
-        if (str_contains($software, 'litespeed')) {
-            return true;
-        }
-
-        return isset($_SERVER['LSAPI_VERSION']) || function_exists('litespeed_request_headers');
-    }
-
     /**
-     * URI path safe to pass to X-LiteSpeed-Location. Null when $url is not one of our links.
+     * Path of a published download URL. Null when $url is not one of our links.
      */
     public static function internalUri(string $url): ?string
     {

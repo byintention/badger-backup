@@ -215,7 +215,7 @@ final class Actions
 
         $url = DownloadLink::issue($realPath);
 
-        if ($url !== null && $this->handOffDownload($url, $realPath)) {
+        if ($url !== null && $this->handOffDownload($url)) {
             return;
         }
 
@@ -227,30 +227,12 @@ final class Actions
     }
 
     /**
-     * Ask the web server to send the published file. LiteSpeed otherwise rejects
-     * a large PHP body with 413 Request Entity Too Large.
+     * Send the browser to the published file. A LiteSpeed internal redirect keeps
+     * the request on admin-post.php, and the browser then saves that name.
      */
-    private function handOffDownload(string $url, string $realPath): bool
+    private function handOffDownload(string $url): bool
     {
-        $uri = DownloadLink::internalUri($url);
-
-        if ($uri === null) {
-            return false;
-        }
-
-        if (DownloadLink::prefersInternalRedirect()) {
-            $this->discardOutputBuffers();
-            nocache_headers();
-
-            $safeFilename = str_replace(['"', "\r", "\n"], '', basename($realPath));
-            header('Content-Type: application/octet-stream');
-            header('Content-Disposition: attachment; filename="' . $safeFilename . '"');
-            header('X-LiteSpeed-Location: ' . $uri);
-            header('X-Accel-Buffering: no');
-            exit;
-        }
-
-        if (wp_validate_redirect($url, '') !== $url) {
+        if (DownloadLink::internalUri($url) === null || wp_validate_redirect($url, '') !== $url) {
             return false;
         }
 

@@ -1,3 +1,9 @@
+2026-12-08
+Release 0.5.2.
+
+2026-12-08
+LiteSpeed downloads save under the backup filename.
+
 2026-12-04
 Release 0.5.1.
 

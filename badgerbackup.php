@@ -4,7 +4,7 @@
  * Description: Scheduled and manual backups of your WordPress files and database.
  * Plugin URI: https://github.com/byintention/badger-backup
  * Update URI: https://github.com/byintention/badger-backup
- * Version: 0.5.1
+ * Version: 0.5.2
  * Requires PHP: 8.3
  * Requires at least: 6.4
  * Author: Nick Hayward
@@ -18,7 +18,7 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-define('BADGERBACKUP_VERSION', '0.5.1');
+define('BADGERBACKUP_VERSION', '0.5.2');
 define('BADGERBACKUP_FILE', __FILE__);
 define('BADGERBACKUP_DIR', __DIR__);
 define('BADGERBACKUP_BASENAME', plugin_basename(__FILE__));
