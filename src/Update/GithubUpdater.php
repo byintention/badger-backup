@@ -71,6 +71,7 @@ final class GithubUpdater
                 'url'         => (string) ($pluginData['PluginURI'] ?? ''),
                 'package'     => $release->download_url,
                 'tested'      => get_bloginfo('version'),
+                'icons'       => self::icons(),
             ];
         } else {
             $transient->no_update[$pluginSlug] = (object) [
@@ -81,6 +82,7 @@ final class GithubUpdater
                 'url'         => (string) ($pluginData['PluginURI'] ?? ''),
                 'package'     => '',
                 'tested'      => get_bloginfo('version'),
+                'icons'       => self::icons(),
             ];
         }
 
@@ -130,6 +132,22 @@ final class GithubUpdater
             'requires'       => (string) ($pluginData['RequiresWP'] ?? '6.4'),
             'requires_php'   => (string) ($pluginData['RequiresPHP'] ?? '8.3'),
             'tested'         => get_bloginfo('version'),
+            'icons'          => self::icons(),
+            'banners'        => [
+                'low'  => plugins_url('assets/banner-772x250.png', BADGERBACKUP_FILE),
+                'high' => plugins_url('assets/banner-1544x500.png', BADGERBACKUP_FILE),
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function icons(): array
+    {
+        return [
+            '1x' => plugins_url('assets/icon-128x128.png', BADGERBACKUP_FILE),
+            '2x' => plugins_url('assets/icon-256x256.png', BADGERBACKUP_FILE),
         ];
     }
 

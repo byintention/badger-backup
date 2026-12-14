@@ -1,3 +1,6 @@
+2026-12-14
+GitHub updater now supplies plugin icons and banners from assets/. Version 0.5.3.
+
 2026-12-08
 Release 0.5.2.
 
